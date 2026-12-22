@@ -110,10 +110,15 @@ export function BulletinView({
       };
     }
   } else if (!isDriveMode && activeDirectBulletin) {
-    viewerSource = {
-      kind: "images",
-      urls: activeDirectBulletin.page_urls,
-    };
+    const urls = activeDirectBulletin.page_urls;
+    if (urls.length === 1 && /\.pdf($|\?)/i.test(urls[0])) {
+      viewerSource = { kind: "pdf", url: urls[0] };
+    } else {
+      viewerSource = {
+        kind: "images",
+        urls,
+      };
+    }
   }
 
   return (
@@ -243,6 +248,7 @@ export function BulletinView({
             source={viewerSource}
             defaultSplitMode={settings.bulletin_split_mode}
             defaultCoverSheet={settings.bulletin_cover_sheet}
+            templateOverlay={settings.bulletin_template_overlay}
           />
         )}
       </div>

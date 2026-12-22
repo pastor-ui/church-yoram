@@ -46,7 +46,7 @@ church-yoram/
    │  └─ IconRenderer.tsx           # yoram_cards.icon 문자열 → Lucide 아이콘 매핑
    │
    ├─ lib/                          # 공용 인프라 · DB · 인증 · 로컬 저장소
-   │  ├─ types.ts                   # yoram_public_settings / splitMode·coverSheet 메타 / 8개 RPC 타입
+   │  ├─ types.ts                   # yoram_public_settings / splitMode·coverSheet·templateOverlay 메타 / 8개 RPC 타입
    │  ├─ supabase.ts                # Supabase anon 클라이언트 + 리더 전용 Auth 클라이언트
    │  ├─ yoram-config.ts            # DB 공개 설정·카드·주보 분할 메타·공지 배너 로드 + 안전 폴백
    │  ├─ yoram-auth.ts              # 교인 간편 인증(yoram_verify_member / yoram_validate_session)
@@ -57,7 +57,7 @@ church-yoram/
       ├─ home/                      # 멀티 파스텔 8단 홈 + 스마트 공지 띠배너(NoticeBanner 마키+펼침)
       ├─ verse-card/                # 올 한해의 말씀 (햇살 앰버 테마 · QR 스캐너 · 9:19.5 배경화면 합성)
       ├─ media/                     # 유튜브 채널 (피치 코랄 테마 · RSS 최신 16:9 썸네일/제목/날짜 + 전체 목록)
-      ├─ bulletin/                  # 주보 뷰어 (소프트 라벤더 테마 · 3면 접지 책자순 6쪽 분할 · 겉지/속지 전환 · 핀치줌)
+      ├─ bulletin/                  # 주보 뷰어 (소프트 라벤더 · PDF 바탕 multiply 자동 합성 · 바탕 ON/OFF · 3면 책자순 6쪽 분할 · 핀치줌)
       ├─ offering-info/             # 헌금 계좌 안내 바텀시트 & 원클릭 계좌번호 복사
       ├─ settings/                  # 웜 크림 테마 · 인증 이름/직분/소그룹 표시 · 2단 글씨 · 홈 화면 설치 안내
       ├─ directory/                 # 리프 민트 요람(초성검색·6시간 캐시·목록/사진첩·가족칩) & 블라썸 핑크 생일 카드

@@ -17,9 +17,10 @@
 2. **올 한해의 말씀 (`/verse`)**: QR 스캔(SSRF 방어 프록시 + 수동 저장 안전장치) / 갤러리 업로드 → 성도 폰 `IndexedDB` 로컬 보관(서버 용량 0MB) → 9:19.5(`1170×2535`) 배경화면 PNG 합성.
 3. **유튜브 최신 영상·썸네일 자동 업데이트 (`/api/youtube/feed`)**:
    - 유료 API 키 없이 유튜브 공식 Atom RSS(재생목록 `playlist_id` · 채널 `channel_id` · 핸들 `/@...` 자동 판별, 30분 캐시)로 최신 영상 16:9 썸네일·제목·날짜 자동 표시 + 전체 목록 바로가기.
-4. **3면 접지 주보 책자순 6쪽 분할 뷰어 (`/bulletin`)**:
-   - `church-admin`의 `yoram_cards('bulletin').link_url` 메타(`splitMode`: `single` | `split2` | `fold3_booklet`, `coverSheet`: `1` | `2`)와 다중 이미지 주보 URL 100% 연동.
-   - 구글 드라이브 다중 이미지 주간 묶음 + 가로 3등분 책자순 6쪽 재정렬(`1쪽 표지=겉지 우 → 2~4쪽=속지 좌·중·우 → 5~6쪽=겉지 좌·중`) + `[한 면씩 보기 | 원본 펼침]` + `[겉지·속지 전환]` + 핀치줌.
+4. **3면 접지 주보 책자순 6쪽 분할 & 바탕 이미지 자동 합성 뷰어 (`/bulletin`)**:
+   - `church-admin`의 `yoram_cards('bulletin').link_url` JSON 메타(`splitMode`: `single` | `split2` | `fold3_booklet`, `coverSheet`: `1` | `2`, `templateOverlay`: `enabled` · `page1ImageUrl` · `page2ImageUrl` · `page1Adjust` · `page2Adjust`)와 다중 이미지 주보 URL 100% 연동.
+   - PDF 주보에 등록된 1·2쪽 바탕 이미지를 Canvas `multiply` 블렌딩으로 자동 합성(이미지 주보는 중복 합성 방지, 로드 실패 시 원본 PDF 안전 폴백)한 뒤 3면 책자순 6쪽(`1쪽 표지=겉지 우 → 2~4쪽=속지 좌·중·우 → 5~6쪽=겉지 좌·중`)으로 분할 표시.
+   - 뷰어 상단 `[한 면씩 보기 | 원본 펼침]`, `[바탕 ON / OFF (고대비)]`, `[겉지·속지 전환]`, 핀치줌 지원.
 5. **교인 요람 & 이번 달 생일 3~4열 (`/directory`)**: 초성 검색(`ㄱㅇㅎ`), 6시간 IndexedDB 캐시, 목록형/3:4 사진첩 전환, 가족 구성원 칩 연결, 내 연락처·사진 수정 요청(300px JPEG 자동 압축).
 6. **성경읽기 체크 (`/bible`)**: 66권 1,189장 양방향 4탭 + 2027 1독 읽기표(연도 시작 전 미리보기/밀린 말씀 0일 보호) + 6칸×2줄 월 그리드 + 말줄임 없는 본문 + `성경읽기`/`성경듣기` 공식 링크 + 완주 인증서 PNG 저장.
 7. **실시간 기도요청 (`/prayer`) & 리더 돌봄·출석체크 (`/group-care`)**: `church-admin`과 실시간 DB 동기화.

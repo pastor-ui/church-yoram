@@ -2,6 +2,7 @@ import { getSupabaseClient } from "./supabase";
 import {
   DEFAULT_YORAM_CARDS,
   DEFAULT_YORAM_PUBLIC_SETTINGS,
+  normalizeTemplateOverlay,
   parseBulletinSplitConfig,
   type YoramBootstrapData,
   type YoramBulletin,
@@ -73,6 +74,7 @@ function normalizeSettings(
       ...DEFAULT_YORAM_PUBLIC_SETTINGS,
       bulletin_split_mode: fallbackSplit.splitMode,
       bulletin_cover_sheet: fallbackSplit.coverSheet,
+      bulletin_template_overlay: fallbackSplit.templateOverlay,
     };
   }
 
@@ -101,6 +103,9 @@ function normalizeSettings(
     raw.bulletin_cover_sheet === 2 || raw.bulletin_cover_sheet === 1
       ? raw.bulletin_cover_sheet
       : parsedFromCard.coverSheet;
+  const templateOverlay = raw.bulletin_template_overlay
+    ? normalizeTemplateOverlay(raw.bulletin_template_overlay)
+    : parsedFromCard.templateOverlay;
 
   // notice_banner_enabled / notice_enabled 양쪽 호환 보장
   const noticeEnabled = Boolean(
@@ -124,6 +129,7 @@ function normalizeSettings(
     bulletin_split_spread: splitMode === "split2" || legacySplitSpread,
     bulletin_split_mode: splitMode,
     bulletin_cover_sheet: coverSheet,
+    bulletin_template_overlay: templateOverlay,
     bulletin_keep_weeks:
       typeof raw.bulletin_keep_weeks === "number" &&
       raw.bulletin_keep_weeks >= 1

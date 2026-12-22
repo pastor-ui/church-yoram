@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Columns2,
+  Layers,
   Loader2,
   Maximize2,
   RotateCcw,
@@ -17,6 +18,8 @@ import { Button, Card } from "@/design-system";
 import type {
   YoramBulletinCoverSheet,
   YoramBulletinSplitMode,
+  YoramTemplateOverlay,
+  YoramTemplatePageAdjust,
 } from "@/lib/types";
 
 export type BulletinViewerSource =
@@ -24,10 +27,14 @@ export type BulletinViewerSource =
   | { kind: "images"; urls: string[] };
 
 interface RenderedSheet {
-  src: string;
-  width: number;
-  height: number;
-  isBlobUrl: boolean;
+  /** 원본(흰 바탕) 이미지 URL */
+  plainSrc: string;
+  plainWidth: number;
+  plainHeight: number;
+  /** 주보 기본 바탕 이미지(templateOverlay)와 multiply 합성된 이미지 URL (없으면 null) */
+  compositedSrc: string | null;
+  compositedWidth: number;
+  compositedHeight: number;
 }
 
 interface DisplaySlide {
@@ -40,6 +47,7 @@ export interface BulletinCanvasViewerProps {
   source: BulletinViewerSource;
   defaultSplitMode: YoramBulletinSplitMode;
   defaultCoverSheet: YoramBulletinCoverSheet;
+  templateOverlay?: YoramTemplateOverlay;
 }
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -50,6 +58,85 @@ function loadImage(url: string): Promise<HTMLImageElement> {
     img.onerror = () => reject(new Error("이미지를 불러오지 못했습니다."));
     img.src = url;
   });
+}
+
+function canvasToJpegBlobUrl(
+  canvas: HTMLCanvasElement,
+  quality = 0.93
+): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(URL.createObjectURL(blob));
+        else reject(new Error("캔버스 이미지 변환 실패"));
+      },
+      "image/jpeg",
+      quality
+    );
+  });
+}
+
+/**
+ * 주보 기본 바탕 이미지 위에 PDF 캔버스를 multiply 블렌딩으로 합성
+ * - church-admin 정렬 도구의 `transformOrigin: center center`,
+ *   `translate(x%, y%) scale(scaleX/100, scaleY/100)` 공식과 100% 동일하게 일치합니다.
+ */
+async function compositePdfWithTemplate(
+  pdfCanvas: HTMLCanvasElement,
+  templateUrl: string,
+  adjust: YoramTemplatePageAdjust
+): Promise<{ blobUrl: string; width: number; height: number } | null> {
+  if (!templateUrl.trim()) return null;
+
+  try {
+    const templateImg = await loadImage(templateUrl);
+    const tplW = templateImg.naturalWidth || templateImg.width;
+    const tplH = templateImg.naturalHeight || templateImg.height;
+    if (tplW <= 0 || tplH <= 0) return null;
+
+    // 고해상도 유지하면서 바탕 이미지 종횡비(인쇄 용지 기준)에 정확히 맞춤
+    const outW = Math.max(pdfCanvas.width, tplW);
+    const outH = Math.max(1, Math.round(outW * (tplH / tplW)));
+
+    const outCanvas = document.createElement("canvas");
+    outCanvas.width = outW;
+    outCanvas.height = outH;
+    const ctx = outCanvas.getContext("2d");
+    if (!ctx) return null;
+
+    // 1) 순백 배경 + 바탕 이미지 렌더
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, outW, outH);
+    ctx.drawImage(templateImg, 0, 0, outW, outH);
+
+    // 2) multiply 모드로 PDF 글자 레이어 합성 (보정값 x, y, scaleX, scaleY 반영)
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    const dw = outW * (adjust.scaleX / 100);
+    const dh = outH * (adjust.scaleY / 100);
+    const dx = (outW - dw) / 2 + (adjust.x / 100) * outW;
+    const dy = (outH - dh) / 2 + (adjust.y / 100) * outH;
+    ctx.drawImage(
+      pdfCanvas,
+      0,
+      0,
+      pdfCanvas.width,
+      pdfCanvas.height,
+      dx,
+      dy,
+      dw,
+      dh
+    );
+    ctx.restore();
+    ctx.globalCompositeOperation = "source-over";
+
+    const blobUrl = await canvasToJpegBlobUrl(outCanvas, 0.93);
+    return { blobUrl, width: outW, height: outH };
+  } catch {
+    // 바탕 이미지 로드/CORS 실패 시 에러 없이 원본 PDF만 안전 폴백
+    return null;
+  }
 }
 
 async function cropHorizontalPanel(
@@ -65,25 +152,15 @@ async function cropHorizontalPanel(
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, sx, 0, sw, img.height, 0, 0, canvas.width, canvas.height);
-
-  return new Promise<string>((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob) resolve(URL.createObjectURL(blob));
-        else reject(new Error("Blob creation failed"));
-      },
-      "image/jpeg",
-      0.93
-    );
-  });
+  return canvasToJpegBlobUrl(canvas, 0.93);
 }
 
-async function sliceSheetIntoPanels(
-  sheet: RenderedSheet,
+async function sliceImageIntoPanels(
+  src: string,
   panelCount: 2 | 3
 ): Promise<string[] | null> {
   try {
-    const img = await loadImage(sheet.src);
+    const img = await loadImage(src);
     const urls: string[] = [];
     for (let i = 0; i < panelCount; i++) {
       const sx = Math.floor((img.width * i) / panelCount);
@@ -103,13 +180,14 @@ export function BulletinCanvasViewer({
   source,
   defaultSplitMode,
   defaultCoverSheet,
+  templateOverlay,
 }: BulletinCanvasViewerProps) {
-  // 한 면씩 보기(true) vs 원본 펼침(false)
   const [singlePageView, setSinglePageView] = useState(
     defaultSplitMode !== "single"
   );
   const [coverSheet, setCoverSheet] =
     useState<YoramBulletinCoverSheet>(defaultCoverSheet);
+  const [overlayOn, setOverlayOn] = useState(true);
 
   const [rawSheets, setRawSheets] = useState<RenderedSheet[]>([]);
   const [slides, setSlides] = useState<DisplaySlide[]>([]);
@@ -117,7 +195,6 @@ export function BulletinCanvasViewer({
   const [error, setError] = useState("");
   const [currentIdx, setCurrentIdx] = useState(0);
 
-  // 확대 · 팬(드래그) 상태
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const touchStateRef = useRef<{
@@ -145,6 +222,22 @@ export function BulletinCanvasViewer({
     setCoverSheet(defaultCoverSheet);
   }, [defaultSplitMode, defaultCoverSheet]);
 
+  const overlayEnabledForPdf = Boolean(
+    source.kind === "pdf" &&
+      templateOverlay?.enabled &&
+      (templateOverlay.page1ImageUrl || templateOverlay.page2ImageUrl)
+  );
+
+  const overlaySignature = useMemo(() => {
+    if (!overlayEnabledForPdf || !templateOverlay) return "off";
+    return JSON.stringify({
+      p1: templateOverlay.page1ImageUrl,
+      p2: templateOverlay.page2ImageUrl,
+      a1: templateOverlay.page1Adjust,
+      a2: templateOverlay.page2Adjust,
+    });
+  }, [overlayEnabledForPdf, templateOverlay]);
+
   const sourceKey = useMemo(
     () =>
       source.kind === "pdf"
@@ -153,7 +246,7 @@ export function BulletinCanvasViewer({
     [source]
   );
 
-  // 1) 원본 시트 로드 (PDF는 3면 분할 시에도 선명하게 고해상도 렌더)
+  // 1) 원본 시트 로드 (+ PDF이고 templateOverlay 활성화 시 multiply 자동 합성)
   useEffect(() => {
     let cancelled = false;
     const createdBlobUrls: string[] = [];
@@ -166,23 +259,30 @@ export function BulletinCanvasViewer({
       setOffset({ x: 0, y: 0 });
 
       try {
+        // JPG/PNG 등 이미지 주보에는 바탕 중복 합성 금지
         if (source.kind === "images") {
           const sheets: RenderedSheet[] = [];
           for (const url of source.urls) {
             try {
               const img = await loadImage(url);
+              const w = img.naturalWidth || 1000;
+              const h = img.naturalHeight || 1400;
               sheets.push({
-                src: url,
-                width: img.naturalWidth || 1000,
-                height: img.naturalHeight || 1400,
-                isBlobUrl: false,
+                plainSrc: url,
+                plainWidth: w,
+                plainHeight: h,
+                compositedSrc: null,
+                compositedWidth: w,
+                compositedHeight: h,
               });
             } catch {
               sheets.push({
-                src: url,
-                width: 1000,
-                height: 1400,
-                isBlobUrl: false,
+                plainSrc: url,
+                plainWidth: 1000,
+                plainHeight: 1400,
+                compositedSrc: null,
+                compositedWidth: 1000,
+                compositedHeight: 1400,
               });
             }
           }
@@ -200,7 +300,6 @@ export function BulletinCanvasViewer({
         const pdf = await loadingTask.promise;
         const sheets: RenderedSheet[] = [];
 
-        // 3면 분할 시 3등분 후에도 글씨가 선명하도록 충분한 가로 해상도 확보
         const targetWidth =
           defaultSplitMode === "fold3_booklet"
             ? 2700
@@ -218,33 +317,57 @@ export function BulletinCanvasViewer({
           );
           const viewport = page.getViewport({ scale: targetScale });
 
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.round(viewport.width);
-          canvas.height = Math.round(viewport.height);
-          const ctx = canvas.getContext("2d");
+          const pdfCanvas = document.createElement("canvas");
+          pdfCanvas.width = Math.round(viewport.width);
+          pdfCanvas.height = Math.round(viewport.height);
+          const ctx = pdfCanvas.getContext("2d");
           if (!ctx) continue;
 
+          // 순백 배경(#FFFFFF)으로 PDF 페이지 렌더링
           ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillRect(0, 0, pdfCanvas.width, pdfCanvas.height);
           await page.render({ canvasContext: ctx, viewport }).promise;
 
-          const blobUrl = await new Promise<string>((resolve, reject) => {
-            canvas.toBlob(
-              (blob) => {
-                if (blob) resolve(URL.createObjectURL(blob));
-                else reject(new Error("PDF 페이지 변환 실패"));
-              },
-              "image/jpeg",
-              0.93
-            );
-          });
+          const plainBlobUrl = await canvasToJpegBlobUrl(pdfCanvas, 0.93);
+          createdBlobUrls.push(plainBlobUrl);
 
-          createdBlobUrls.push(blobUrl);
+          // 1쪽·2쪽 바탕 이미지가 등록되어 있으면 multiply 자동 합성 (실패 시 원본 폴백)
+          let compositedSrc: string | null = null;
+          let compositedWidth = pdfCanvas.width;
+          let compositedHeight = pdfCanvas.height;
+
+          if (overlayEnabledForPdf && templateOverlay && (i === 1 || i === 2)) {
+            const tplUrl =
+              i === 1
+                ? templateOverlay.page1ImageUrl
+                : templateOverlay.page2ImageUrl;
+            const adjust =
+              i === 1
+                ? templateOverlay.page1Adjust
+                : templateOverlay.page2Adjust;
+
+            if (tplUrl) {
+              const composited = await compositePdfWithTemplate(
+                pdfCanvas,
+                tplUrl,
+                adjust
+              );
+              if (composited) {
+                createdBlobUrls.push(composited.blobUrl);
+                compositedSrc = composited.blobUrl;
+                compositedWidth = composited.width;
+                compositedHeight = composited.height;
+              }
+            }
+          }
+
           sheets.push({
-            src: blobUrl,
-            width: canvas.width,
-            height: canvas.height,
-            isBlobUrl: true,
+            plainSrc: plainBlobUrl,
+            plainWidth: pdfCanvas.width,
+            plainHeight: pdfCanvas.height,
+            compositedSrc,
+            compositedWidth,
+            compositedHeight,
           });
         }
 
@@ -267,37 +390,53 @@ export function BulletinCanvasViewer({
       cancelled = true;
       createdBlobUrls.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [source, sourceKey, defaultSplitMode]);
+  }, [source, sourceKey, defaultSplitMode, overlayEnabledForPdf, overlaySignature, templateOverlay]);
 
-  // 가로 펼침 시트 감지 (직접 업로드에서 이미 세로 6장으로 분할된 경우와 원본 2장 구분)
-  const wideSheetCount = useMemo(
-    () => rawSheets.filter((s) => s.width > s.height * 1.18).length,
+  // 실제로 바탕 합성에 성공한 시트가 1장 이상 있는지 여부 (뷰어 상단 [바탕 ON/OFF] 버튼 노출 기준)
+  const hasCompositedSheet = useMemo(
+    () => rawSheets.some((s) => Boolean(s.compositedSrc)),
     [rawSheets]
   );
 
-  // 2장 가로 3면 접지 주보 여부 (겉지·속지 전환 버튼 표시 기준)
+  // 현재 [바탕 ON/OFF] 토글에 따라 활성화된 시트 목록 선택
+  const activeSheets = useMemo(
+    () =>
+      rawSheets.map((s) => {
+        const useComp = overlayOn && Boolean(s.compositedSrc);
+        return {
+          src: useComp && s.compositedSrc ? s.compositedSrc : s.plainSrc,
+          width: useComp ? s.compositedWidth : s.plainWidth,
+          height: useComp ? s.compositedHeight : s.plainHeight,
+        };
+      }),
+    [rawSheets, overlayOn]
+  );
+
+  const wideSheetCount = useMemo(
+    () => activeSheets.filter((s) => s.width > s.height * 1.18).length,
+    [activeSheets]
+  );
+
   const isTwoSheetFold3 =
     defaultSplitMode === "fold3_booklet" &&
-    rawSheets.length === 2 &&
+    activeSheets.length === 2 &&
     wideSheetCount === 2;
 
-  // 사용자가 [한 면씩 보기 | 원본 펼침] 전환할 수 있는지 여부
   const canToggleSplit = wideSheetCount > 0;
 
-  // 2) 선택된 보기 방식 + coverSheet에 맞춰 슬라이드 조립
+  // 2) 선택된 보기 방식 + coverSheet + 바탕 ON/OFF에 맞춰 슬라이드 조립
   useEffect(() => {
     let cancelled = false;
     const splitBlobUrls: string[] = [];
 
     async function buildSlides() {
-      if (rawSheets.length === 0) {
+      if (activeSheets.length === 0) {
         setSlides([]);
         return;
       }
 
-      // 원본 펼침 모드이거나 분할할 가로 시트가 없는 경우(이미 분할된 세로 6쪽 등)
       if (!singlePageView || wideSheetCount === 0) {
-        const list = rawSheets.map((s, idx) => ({
+        const list = activeSheets.map((s, idx) => ({
           src: s.src,
           label:
             !singlePageView && wideSheetCount > 0
@@ -309,23 +448,22 @@ export function BulletinCanvasViewer({
         }));
         if (!cancelled) {
           setSlides(list);
-          setCurrentIdx(0);
+          setCurrentIdx((prev) => Math.min(prev, Math.max(0, list.length - 1)));
           setScale(1);
           setOffset({ x: 0, y: 0 });
         }
         return;
       }
 
-      // 실제 적용할 분할 모드 (single 설정에서도 사용자가 [한 면씩 보기]를 누르면 2분할)
       const effectiveMode: "split2" | "fold3_booklet" =
         defaultSplitMode === "fold3_booklet" ? "fold3_booklet" : "split2";
 
       if (effectiveMode === "fold3_booklet") {
-        // 3면 접지 2장(겉지 + 속지) → 실제 책자 읽기 순서 6쪽 완벽 재정렬
-        if (rawSheets.length === 2 && wideSheetCount === 2) {
+        // 3면 접지 2장(겉지 + 속지) → 실제 인쇄 주보 책자순 6쪽 완벽 정렬
+        if (activeSheets.length === 2 && wideSheetCount === 2) {
           const [panelsA, panelsB] = await Promise.all([
-            sliceSheetIntoPanels(rawSheets[0], 3),
-            sliceSheetIntoPanels(rawSheets[1], 3),
+            sliceImageIntoPanels(activeSheets[0].src, 3),
+            sliceImageIntoPanels(activeSheets[1].src, 3),
           ]);
 
           if (panelsA && panelsB) {
@@ -333,7 +471,7 @@ export function BulletinCanvasViewer({
             const cover = coverSheet === 2 ? panelsB : panelsA;
             const inner = coverSheet === 2 ? panelsA : panelsB;
 
-            // 1쪽(표지): 겉지 우측 → 2~4쪽: 속지 좌·중·우 → 5~6쪽: 겉지 좌·중
+            // 1쪽(표지): 겉지 우 → 2~4쪽: 속지 좌·중·우 → 5~6쪽: 겉지 좌·중
             const ordered: DisplaySlide[] = [
               { src: cover[2], label: "1쪽 · 표지", isBlobUrl: true },
               { src: inner[0], label: "2쪽", isBlobUrl: true },
@@ -345,7 +483,9 @@ export function BulletinCanvasViewer({
 
             if (!cancelled) {
               setSlides(ordered);
-              setCurrentIdx(0);
+              setCurrentIdx((prev) =>
+                Math.min(prev, Math.max(0, ordered.length - 1))
+              );
               setScale(1);
               setOffset({ x: 0, y: 0 });
             }
@@ -353,12 +493,11 @@ export function BulletinCanvasViewer({
           }
         }
 
-        // 1장 또는 3장 이상인 경우: 가로 시트마다 좌·중·우 3분할
         const nextSlides: DisplaySlide[] = [];
-        for (let i = 0; i < rawSheets.length; i++) {
-          const sheet = rawSheets[i];
+        for (let i = 0; i < activeSheets.length; i++) {
+          const sheet = activeSheets[i];
           if (sheet.width > sheet.height * 1.18) {
-            const panels = await sliceSheetIntoPanels(sheet, 3);
+            const panels = await sliceImageIntoPanels(sheet.src, 3);
             if (panels) {
               splitBlobUrls.push(...panels);
               nextSlides.push(
@@ -378,19 +517,21 @@ export function BulletinCanvasViewer({
 
         if (!cancelled) {
           setSlides(nextSlides);
-          setCurrentIdx(0);
+          setCurrentIdx((prev) =>
+            Math.min(prev, Math.max(0, nextSlides.length - 1))
+          );
           setScale(1);
           setOffset({ x: 0, y: 0 });
         }
         return;
       }
 
-      // 2면 반쪽 분할 (좌 → 우)
+      // 2면 반쪽 분할
       const nextSlides: DisplaySlide[] = [];
-      for (let i = 0; i < rawSheets.length; i++) {
-        const sheet = rawSheets[i];
+      for (let i = 0; i < activeSheets.length; i++) {
+        const sheet = activeSheets[i];
         if (sheet.width > sheet.height * 1.15) {
-          const halves = await sliceSheetIntoPanels(sheet, 2);
+          const halves = await sliceImageIntoPanels(sheet.src, 2);
           if (halves) {
             splitBlobUrls.push(...halves);
             nextSlides.push(
@@ -409,7 +550,9 @@ export function BulletinCanvasViewer({
 
       if (!cancelled) {
         setSlides(nextSlides);
-        setCurrentIdx(0);
+        setCurrentIdx((prev) =>
+          Math.min(prev, Math.max(0, nextSlides.length - 1))
+        );
         setScale(1);
         setOffset({ x: 0, y: 0 });
       }
@@ -421,7 +564,7 @@ export function BulletinCanvasViewer({
       cancelled = true;
       splitBlobUrls.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [rawSheets, singlePageView, defaultSplitMode, coverSheet, wideSheetCount]);
+  }, [activeSheets, singlePageView, defaultSplitMode, coverSheet, wideSheetCount]);
 
   const totalSlides = slides.length;
   const activeSlide = slides[currentIdx] ?? null;
@@ -524,9 +667,12 @@ export function BulletinCanvasViewer({
     state.mode = "none";
   };
 
+  const showSecondaryBar =
+    hasCompositedSheet || (isTwoSheetFold3 && singlePageView);
+
   return (
     <div className="space-y-3">
-      {/* 상단 뷰어 툴바: [한 면씩 보기 | 원본 펼침] + [겉지·속지 전환] + 확대 컨트롤 */}
+      {/* 상단 뷰어 툴바: [한 면씩 보기 | 원본 펼침] + 확대 + [바탕 ON/OFF] + [겉지·속지 전환] */}
       <Card slim className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           {canToggleSplit ? (
@@ -607,31 +753,61 @@ export function BulletinCanvasViewer({
           </div>
         </div>
 
-        {/* 3면 2장 주보일 때 원클릭 겉지·속지 전환 */}
-        {isTwoSheetFold3 && singlePageView && (
-          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-amber-100/80">
-            <span className="text-xs text-slate-600">
-              3면 접지 책자순 ({coverSheet === 1 ? "1장째 겉지" : "2장째 겉지"})
-            </span>
-            <Button
-              variant="secondary"
-              tone="lavender"
-              size="compact"
-              onClick={() => setCoverSheet((prev) => (prev === 1 ? 2 : 1))}
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
-              <span>겉지·속지 전환</span>
-            </Button>
+        {/* 보조 컨트롤 바: [바탕 ON/OFF] (고대비 흰 바탕 전환) + [겉지·속지 전환] */}
+        {showSecondaryBar && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-amber-100/80">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {hasCompositedSheet && (
+                <button
+                  type="button"
+                  onClick={() => setOverlayOn((v) => !v)}
+                  aria-pressed={overlayOn}
+                  className={[
+                    "min-h-8 px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 border transition-colors whitespace-nowrap cursor-pointer",
+                    overlayOn
+                      ? "bg-violet-600 text-white border-violet-600 shadow-2xs"
+                      : "bg-white text-slate-700 border-amber-200/80 hover:bg-amber-50/50",
+                  ].join(" ")}
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>{overlayOn ? "바탕 ON" : "바탕 OFF (고대비)"}</span>
+                </button>
+              )}
+              {isTwoSheetFold3 && singlePageView && (
+                <span className="text-xs text-slate-500">
+                  {coverSheet === 1 ? "1장째 겉지" : "2장째 겉지"}
+                </span>
+              )}
+            </div>
+
+            {isTwoSheetFold3 && singlePageView && (
+              <Button
+                variant="secondary"
+                tone="lavender"
+                size="compact"
+                onClick={() => setCoverSheet((prev) => (prev === 1 ? 2 : 1))}
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <span>겉지·속지 전환</span>
+              </Button>
+            )}
           </div>
         )}
       </Card>
 
       {/* 주보 캔버스 / 이미지 뷰포트 */}
-      <Card noPadding className="overflow-hidden bg-violet-50/40 border-violet-200/60">
+      <Card
+        noPadding
+        className="overflow-hidden bg-violet-50/40 border-violet-200/60"
+      >
         {loading ? (
           <div className="h-[58dvh] flex flex-col items-center justify-center gap-2.5 text-slate-500">
             <Loader2 className="w-7 h-7 animate-spin text-violet-600" />
-            <p className="text-xs font-medium">주보 페이지를 준비하는 중입니다…</p>
+            <p className="text-xs font-medium">
+              {overlayEnabledForPdf
+                ? "주보 바탕과 글자를 선명하게 합성하는 중입니다…"
+                : "주보 페이지를 준비하는 중입니다…"}
+            </p>
           </div>
         ) : error ? (
           <div className="py-16 px-5 text-center space-y-2">
@@ -639,7 +815,9 @@ export function BulletinCanvasViewer({
           </div>
         ) : !activeSlide ? (
           <div className="py-16 px-5 text-center">
-            <p className="text-xs text-slate-500">표시할 주보 페이지가 없습니다.</p>
+            <p className="text-xs text-slate-500">
+              표시할 주보 페이지가 없습니다.
+            </p>
           </div>
         ) : (
           <div

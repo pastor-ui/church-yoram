@@ -179,10 +179,17 @@ export interface YoramSubmitProfileRequestResponse {
   message?: string;
 }
 
-export const DEFAULT_BIBLE_READING_URL_TEMPLATE =
-  "https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book={book}&chap={chap}";
+/**
+ * 공동체성경읽기(드라마바이블) 공식 페이지.
+ * 대한성서공회의 허락을 받은 개역개정 본문과 듣기가 장마다 한 화면에 있습니다.
+ */
+const PRS_CHAPTER_URL_TEMPLATE = "https://prs.app/ko/bible/{book}.{chap}.nkrv";
 
-export const DEFAULT_BIBLE_AUDIO_URL = "https://www.youtube.com/@dramabible";
+export const DEFAULT_BIBLE_READING_URL_TEMPLATE = PRS_CHAPTER_URL_TEMPLATE;
+export const DEFAULT_BIBLE_AUDIO_URL = PRS_CHAPTER_URL_TEMPLATE;
+
+/** 예전 기본값. 없는 유튜브 채널이라, 저장되어 있으면 새 기본값으로 바꿔 씁니다. */
+export const RETIRED_BIBLE_AUDIO_URL = "https://www.youtube.com/@dramabible";
 
 export const DEFAULT_TEMPLATE_PAGE_ADJUST: YoramTemplatePageAdjust = {
   x: 0,

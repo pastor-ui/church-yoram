@@ -42,6 +42,8 @@ const AVATAR_COLORS = [
 
 const AVATAR_SIZES = {
   md: "w-14 h-14 rounded-full text-xl",
+  lg: "w-16 h-16 rounded-full text-2xl",
+  xl: "w-20 h-20 rounded-full text-3xl",
   /** 사진첩: 칸의 위쪽을 가득 채웁니다 */
   album: "w-full aspect-[9/10] text-3xl",
   portrait: "w-full aspect-[3/4] rounded-2xl text-3xl",

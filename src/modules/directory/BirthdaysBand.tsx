@@ -9,7 +9,7 @@ import {
   fetchBirthdaysWithCache,
   fetchDirectoryWithCache,
 } from "./directory-cache";
-import { MemberDetailSheet } from "./MemberDetailSheet";
+import { MemberDetailSheet, MemberInitialAvatar } from "./MemberDetailSheet";
 
 export interface BirthdaysBandProps {
   title: string;
@@ -18,13 +18,16 @@ export interface BirthdaysBandProps {
 
 const COLLAPSED_COUNT = 6;
 
-/** 이번 달 생일 띠: 오늘 생일인 분을 크게, 나머지는 날짜순으로 보여 줍니다. */
+const WEEKDAYS = "일월화수목금토";
+
+/** 이번 달 생일 띠: 오늘 생일인 분을 크게, 다가올 생일을 먼저, 지난 생일은 뒤에 보여 줍니다. */
 export function BirthdaysBand({
   title,
   groupLabel = "목장",
 }: BirthdaysBandProps) {
   const { token, member, isAuthenticated, ready } = useYoramAuth();
-  const currentMonth = new Date().getMonth() + 1;
+  const now = new Date();
+  const currentMonth = now.getMonth() + 1;
   const monthStr = String(currentMonth).padStart(2, "0");
 
   const [birthdays, setBirthdays] = useState<YoramBirthdayRow[]>([]);
@@ -83,12 +86,16 @@ export function BirthdaysBand({
     });
   };
 
-  const today = new Date().getDate();
+  const today = now.getDate();
   const todayRows = birthdays.filter((row) => row.birth_day === today);
-  const otherRows = birthdays.filter((row) => row.birth_day !== today);
-  const canCollapse = otherRows.length > COLLAPSED_COUNT + 2;
+  const otherRows = [
+    ...birthdays.filter((row) => row.birth_day > today),
+    ...birthdays.filter((row) => row.birth_day < today).reverse(),
+  ];
+  const canCollapse = otherRows.length > COLLAPSED_COUNT;
   const visibleRows =
     canCollapse && !expanded ? otherRows.slice(0, COLLAPSED_COUNT) : otherRows;
+  const photoById = new Map(directoryRows.map((m) => [m.id, m.photo_url]));
 
   return (
     <>
@@ -133,15 +140,27 @@ export function BirthdaysBand({
                   key={row.id}
                   type="button"
                   onClick={() => handleChipClick(row)}
-                  className="w-full rounded-[22px] bg-white px-4 py-3 flex items-center gap-3.5 text-left active:scale-[0.98] transition-transform"
+                  className="w-full rounded-[22px] bg-white p-3.5 flex items-center gap-4 text-left active:scale-[0.98] transition-transform"
                 >
-                  <CakeArt className="w-12 shrink-0" />
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-sm font-semibold text-danger">
-                      오늘 생일이에요
+                  <span className="relative shrink-0">
+                    <span className="block rounded-full border-4 border-sun">
+                      <MemberInitialAvatar
+                        name={row.name}
+                        photoUrl={photoById.get(row.id) ?? null}
+                        size="xl"
+                      />
                     </span>
-                    <span className="block text-xl font-bold leading-snug">
-                      {row.name} {row.position}
+                    <CakeArt className="absolute -right-2 -bottom-1 w-10" />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="inline-block rounded-full bg-danger text-white px-3 py-0.5 text-sm font-bold whitespace-nowrap">
+                      오늘 생일
+                    </span>
+                    <span className="mt-1 block text-xl font-bold leading-snug">
+                      {row.name}
+                    </span>
+                    <span className="block text-base text-sub">
+                      {row.position}
                     </span>
                   </span>
                   <ChevronRight className="w-5 h-5 shrink-0" />
@@ -149,20 +168,43 @@ export function BirthdaysBand({
               ))}
 
               {visibleRows.length > 0 && (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(7.6rem,1fr))] gap-2">
-                  {visibleRows.map((row) => (
-                    <button
-                      key={row.id}
-                      type="button"
-                      onClick={() => handleChipClick(row)}
-                      className="min-h-12 min-w-0 rounded-[14px] bg-cream px-3.5 py-1.5 flex items-center gap-2 text-left text-base active:scale-[0.97] transition-transform"
-                    >
-                      <span className="font-bold min-w-[2.4em] whitespace-nowrap">
-                        {row.birth_day}일
-                      </span>
-                      <span className="font-semibold truncate">{row.name}</span>
-                    </button>
-                  ))}
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(5.6rem,1fr))] gap-2">
+                  {visibleRows.map((row) => {
+                    const isPast = row.birth_day < today;
+                    const weekday =
+                      WEEKDAYS[
+                        new Date(
+                          now.getFullYear(),
+                          now.getMonth(),
+                          row.birth_day
+                        ).getDay()
+                      ];
+                    return (
+                      <button
+                        key={row.id}
+                        type="button"
+                        onClick={() => handleChipClick(row)}
+                        className="min-w-0 rounded-[18px] bg-white px-1.5 pt-3 pb-2.5 flex flex-col items-center text-center active:scale-[0.97] transition-transform"
+                      >
+                        <MemberInitialAvatar
+                          name={row.name}
+                          photoUrl={photoById.get(row.id) ?? null}
+                          size="lg"
+                        />
+                        <span
+                          className={`relative -mt-3 rounded-full border-2 border-white px-2.5 text-base font-bold whitespace-nowrap ${isPast ? "bg-line text-deep" : "bg-danger text-white"}`}
+                        >
+                          {row.birth_day}일 {weekday}
+                        </span>
+                        <span className="mt-0.5 max-w-full text-lg font-bold leading-snug truncate">
+                          {row.name}
+                        </span>
+                        <span className="max-w-full text-sm text-sub leading-snug truncate">
+                          {isPast ? "지났어요" : row.position}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 

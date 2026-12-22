@@ -4,6 +4,7 @@ import {
   DEFAULT_YORAM_PUBLIC_SETTINGS,
   normalizeTemplateOverlay,
   parseBulletinSplitConfig,
+  RETIRED_BIBLE_AUDIO_URL,
   type YoramBootstrapData,
   type YoramBulletin,
   type YoramBulletinCoverSheet,
@@ -141,7 +142,9 @@ function normalizeSettings(
         ? raw.bible_reading_url_template
         : DEFAULT_YORAM_PUBLIC_SETTINGS.bible_reading_url_template,
     bible_audio_url:
-      typeof raw.bible_audio_url === "string" && raw.bible_audio_url.trim()
+      typeof raw.bible_audio_url === "string" &&
+      raw.bible_audio_url.trim() &&
+      raw.bible_audio_url.trim() !== RETIRED_BIBLE_AUDIO_URL
         ? raw.bible_audio_url
         : DEFAULT_YORAM_PUBLIC_SETTINGS.bible_audio_url,
     bible_plan_enabled:

@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button, Card } from "@/design-system";
 import {
   BIBLE_BOOKS,
+  buildBibleAudioUrl,
   buildBibleReadingUrl,
   getBookChapterKeys,
   type BibleTestament,
@@ -15,7 +16,7 @@ export interface BookChecklistProps {
   checkedKeys: ReadonlySet<string>;
   onToggle: (keys: string[], checked: boolean) => void;
   readingUrlTemplate: string;
-  audioUrl: string;
+  audioUrlTemplate: string;
 }
 
 const LINK_CLASS =
@@ -27,9 +28,10 @@ export function BookChecklist({
   checkedKeys,
   onToggle,
   readingUrlTemplate,
-  audioUrl,
+  audioUrlTemplate,
 }: BookChecklistProps) {
   const [openBook, setOpenBook] = useState("");
+  const samePage = readingUrlTemplate.trim() === audioUrlTemplate.trim();
 
   return (
     <Card noPadding className="overflow-hidden divide-y divide-line">
@@ -37,6 +39,8 @@ export function BookChecklist({
         const keys = getBookChapterKeys(book);
         const doneCount = keys.filter((k) => checkedKeys.has(k)).length;
         const allDone = doneCount === book.chapters;
+        // 아직 읽지 않은 첫 장부터 이어서 엽니다
+        const nextChapter = keys.findIndex((k) => !checkedKeys.has(k)) + 1 || 1;
         const isOpen = openBook === book.code;
         const Chevron = isOpen ? ChevronUp : ChevronDown;
 
@@ -66,24 +70,30 @@ export function BookChecklist({
                     href={buildBibleReadingUrl(
                       readingUrlTemplate,
                       book.bskoreaCode,
-                      1
+                      nextChapter
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${book.name} 성경읽기`}
+                    aria-label={`${book.name} ${nextChapter}장 읽기`}
                     className={LINK_CLASS}
                   >
-                    읽기
+                    {nextChapter}장 읽기{samePage && " · 듣기"}
                   </a>
-                  <a
-                    href={audioUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="성경듣기"
-                    className={LINK_CLASS}
-                  >
-                    듣기
-                  </a>
+                  {!samePage && (
+                    <a
+                      href={buildBibleAudioUrl(
+                        audioUrlTemplate,
+                        book.bskoreaCode,
+                        nextChapter
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${book.name} ${nextChapter}장 듣기`}
+                      className={LINK_CLASS}
+                    >
+                      듣기
+                    </a>
+                  )}
                   <Button
                     variant={allDone ? "secondary" : "primary"}
                     size="secondary"

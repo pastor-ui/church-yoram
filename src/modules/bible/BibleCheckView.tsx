@@ -4,8 +4,6 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 import { AppShell, BottomSheet, Button, Card, Toast } from "@/design-system";
 import {
-  DEFAULT_BIBLE_AUDIO_URL,
-  sanitizeExternalUrl,
   type YoramBootstrapData,
 } from "@/lib/types";
 import { useFreshConfig } from "@/lib/use-fresh-config";
@@ -347,10 +345,7 @@ function BibleCheckContent({
             checkedKeys={checkedKeys}
             onToggle={toggle}
             readingUrlTemplate={settings.bible_reading_url_template}
-            audioUrl={
-              sanitizeExternalUrl(settings.bible_audio_url) ||
-              DEFAULT_BIBLE_AUDIO_URL
-            }
+            audioUrlTemplate={settings.bible_audio_url}
           />
         )}
 

@@ -1,14 +1,16 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { IconRenderer, WaveTop } from "@/design-system";
 import {
   sanitizeExternalUrl,
   type YoramYoutubeChannel,
   type YoramYoutubeLayout,
 } from "@/lib/types";
-import type { YoutubeLatestVideo } from "@/app/api/youtube/feed/route";
+import type { YoutubeVideo } from "@/app/api/youtube/feed/route";
+import { getVideoDateLabel } from "./video-date";
+import { VideoSheet } from "./VideoSheet";
 
 export interface YoutubeBandProps {
   title: string;
@@ -16,52 +18,10 @@ export interface YoutubeBandProps {
   layout: YoramYoutubeLayout;
 }
 
-function formatUploadMonthDay(iso: string): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return `${d.getMonth() + 1}월 ${d.getDate()}일`;
-}
-
-/**
- * 영상 제목에 포함된 실제 예배/게시 날짜(YYYY.MM.DD, YYYY-MM-DD 등)를 우선 추출하고,
- * 없을 때만 RSS 업로드일(publishedAt)을 반환.
- */
-function extractDisplayDate(rawTitle: string, publishedAt: string): string {
-  if (rawTitle) {
-    const fullMatch = rawTitle.match(
-      /(?:20\d{2}|19\d{2})[.\-/]\s*(\d{1,2})[.\-/]\s*(\d{1,2})/
-    );
-    if (fullMatch) {
-      const m = Number(fullMatch[1]);
-      const d = Number(fullMatch[2]);
-      if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-        return `${m}월 ${d}일`;
-      }
-    }
-
-    const shortMatch = rawTitle.match(
-      /(?:^|[\s([\-/|])(2\d)[.\-/](\d{1,2})[.\-/](\d{1,2})(?=$|[\s)\]\-/|.])/
-    );
-    if (shortMatch) {
-      const m = Number(shortMatch[2]);
-      const d = Number(shortMatch[3]);
-      if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-        return `${m}월 ${d}일`;
-      }
-    }
-  }
-
-  return formatUploadMonthDay(publishedAt);
-}
-
 // 홈으로 돌아올 때 썸네일이 다시 비었다가 채워지지 않도록 마지막 결과를 기억
-const latestVideosByKey = new Map<
-  string,
-  Record<string, YoutubeLatestVideo | null>
->();
+const videosByKey = new Map<string, Record<string, YoutubeVideo[]>>();
 
-/** 유튜브 띠: 사진을 누르면 최신 영상, 이름을 누르면 전체 목록이 열립니다. */
+/** 유튜브 띠: 누르면 요람 안에서 최신 영상이 재생됩니다. */
 export function YoutubeBand({ title, channels, layout }: YoutubeBandProps) {
   const activeChannels = useMemo(
     () =>
@@ -77,8 +37,11 @@ export function YoutubeBand({ title, channels, layout }: YoutubeBandProps) {
   );
 
   const [videosByUrl, setVideosByUrl] = useState<
-    Record<string, YoutubeLatestVideo | null>
-  >(() => latestVideosByKey.get(urlsKey) ?? {});
+    Record<string, YoutubeVideo[]>
+  >(() => videosByKey.get(urlsKey) ?? {});
+  const [openChannel, setOpenChannel] = useState<YoramYoutubeChannel | null>(
+    null
+  );
 
   useEffect(() => {
     if (!urlsKey) return;
@@ -95,11 +58,11 @@ export function YoutubeBand({ title, channels, layout }: YoutubeBandProps) {
         (
           data: {
             ok?: boolean;
-            videos?: Record<string, YoutubeLatestVideo | null>;
+            videos?: Record<string, YoutubeVideo[]>;
           } | null
         ) => {
           if (!data?.videos) return;
-          latestVideosByKey.set(urlsKey, data.videos);
+          videosByKey.set(urlsKey, data.videos);
           if (!cancelled) setVideosByUrl(data.videos);
         }
       )
@@ -133,34 +96,20 @@ export function YoutubeBand({ title, channels, layout }: YoutubeBandProps) {
       >
         {activeChannels.map((channel, idx) => {
           const listUrl = sanitizeExternalUrl(channel.url);
-          const latest = videosByUrl[listUrl] ?? null;
-          const date = latest
-            ? extractDisplayDate(latest.title, latest.publishedAt)
-            : "";
+          const latest = videosByUrl[listUrl]?.[0];
+          const date = latest ? getVideoDateLabel(latest) : "";
           const isLastAlone =
             columns === 2 &&
             activeChannels.length % 2 === 1 &&
             idx === activeChannels.length - 1;
+          const cardClass = [
+            "rounded-[18px] bg-white text-deep text-left overflow-hidden active:scale-[0.97] transition-transform",
+            isLastAlone ? "col-span-2 grid grid-cols-2 items-center" : "block",
+          ].join(" ");
 
-          return (
-            <div
-              key={channel.id}
-              className={[
-                "rounded-[18px] bg-white text-deep overflow-hidden",
-                isLastAlone ? "col-span-2 grid grid-cols-2 items-center" : "",
-              ].join(" ")}
-            >
-              <a
-                href={latest?.videoUrl ?? listUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={
-                  latest
-                    ? `${channel.title} 최신 영상: ${latest.title}`
-                    : channel.title
-                }
-                className="relative block aspect-video bg-sky active:brightness-90"
-              >
+          const content = (
+            <>
+              <span className="relative block aspect-video bg-sky">
                 {latest ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -180,34 +129,57 @@ export function YoutubeBand({ title, channels, layout }: YoutubeBandProps) {
                 <span className="absolute right-2 bottom-2 w-7 h-7 rounded-full bg-ink/80 text-white flex items-center justify-center">
                   <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
                 </span>
-              </a>
-              <a
-                href={listUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${channel.title} 전체 목록`}
-                className={`min-h-14 py-2 flex items-center gap-0.5 active:bg-ground ${isCompact ? "px-2" : "pl-3 pr-1.5"}`}
+              </span>
+              <span
+                className={`min-h-14 py-2 flex flex-col justify-center ${isCompact ? "px-2" : "px-3"}`}
               >
-                <span className="flex-1 min-w-0">
-                  <span
-                    className={`block font-bold leading-snug ${isCompact ? "text-sm wrap-anywhere" : "text-base"}`}
-                  >
-                    {channel.title || "유튜브"}
-                  </span>
-                  {(date || channel.subtitle) && (
-                    <span className="block text-sm text-sub leading-snug">
-                      {date || channel.subtitle}
-                    </span>
-                  )}
+                <span
+                  className={`block font-bold leading-snug ${isCompact ? "text-sm wrap-anywhere" : "text-base"}`}
+                >
+                  {channel.title || "유튜브"}
                 </span>
-                {!isCompact && (
-                  <ChevronRight className="w-5 h-5 text-sub shrink-0" />
+                {(date || channel.subtitle) && (
+                  <span className="block text-sm text-sub leading-snug">
+                    {date || channel.subtitle}
+                  </span>
                 )}
-              </a>
-            </div>
+              </span>
+            </>
+          );
+
+          return latest ? (
+            <button
+              key={channel.id}
+              type="button"
+              onClick={() => setOpenChannel(channel)}
+              aria-label={`${channel.title} 최신 영상: ${latest.title}`}
+              className={cardClass}
+            >
+              {content}
+            </button>
+          ) : (
+            // 영상 목록을 받지 못하면 유튜브로 바로 보냅니다
+            <a
+              key={channel.id}
+              href={listUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cardClass}
+            >
+              {content}
+            </a>
           );
         })}
       </div>
+
+      {openChannel && (
+        <VideoSheet
+          title={openChannel.title || title}
+          listUrl={sanitizeExternalUrl(openChannel.url)}
+          videos={videosByUrl[sanitizeExternalUrl(openChannel.url)]}
+          onClose={() => setOpenChannel(null)}
+        />
+      )}
     </section>
   );
 }

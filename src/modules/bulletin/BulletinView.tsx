@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Calendar, FolderOpen, Loader2, RefreshCw } from "lucide-react";
 import { AppShell, Button, Card } from "@/design-system";
 import type { YoramBootstrapData, YoramBulletin } from "@/lib/types";
@@ -17,10 +17,19 @@ export interface BulletinViewProps {
   directBulletins: YoramBulletin[];
 }
 
-/** "2026-12-20" 처럼 날짜만 적힌 이름은 "12월 20일"로 짧게 보여 줍니다. */
+/** 주보 화면에는 최근 두 주만 보여 줍니다. */
+const RECENT_BULLETIN_COUNT = 2;
+
+/** "2026-12-20", "1220주보" 처럼 날짜로 된 이름은 "12월 20일"로 보여 줍니다. */
 function shortBulletinLabel(label: string): string {
-  const date = label.trim().match(/^\d{4}[-._ ]?(\d{2})[-._ ]?(\d{2})$/);
-  return date ? `${Number(date[1])}월 ${Number(date[2])}일` : label;
+  const date = label
+    .trim()
+    .match(/^(?:(?:20)?\d{2}[-._ ]?)?(\d{2})[-._ ]?(\d{2})\s*(?:주보)?$/);
+  const month = Number(date?.[1]);
+  const day = Number(date?.[2]);
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31
+    ? `${month}월 ${day}일`
+    : label;
 }
 
 export function BulletinView({
@@ -67,7 +76,7 @@ export function BulletinView({
         return;
       }
 
-      const list = Array.isArray(data.bundles) ? data.bundles : [];
+      const list = (data.bundles ?? []).slice(0, RECENT_BULLETIN_COUNT);
       setDriveBundles(list);
       if (list.length > 0) {
         setSelectedDriveBundleId(list[0].id);
@@ -104,86 +113,60 @@ export function BulletinView({
     (b) => b.id === selectedDriveBundleId
   );
 
-  let viewerSource: BulletinViewerSource | null = null;
-  if (isDriveMode && activeDriveBundle) {
-    if (activeDriveBundle.kind === "pdf") {
-      viewerSource = {
-        kind: "pdf",
-        url: `/api/bulletin/drive/file?id=${encodeURIComponent(activeDriveBundle.files[0].id)}`,
-      };
-    } else {
-      viewerSource = {
-        kind: "images",
-        urls: activeDriveBundle.files.map(
-          (f) => `/api/bulletin/drive/file?id=${encodeURIComponent(f.id)}`
-        ),
-      };
+  const choices = isDriveMode
+    ? driveBundles.map((bundle) => ({
+        id: bundle.id,
+        label: bundle.label,
+        active: bundle.id === selectedDriveBundleId,
+        onPick: () => setSelectedDriveBundleId(bundle.id),
+      }))
+    : directBulletins.slice(0, RECENT_BULLETIN_COUNT).map((item) => ({
+        id: item.id,
+        label: item.title || item.bulletin_date,
+        active: item.id === activeDirectBulletin?.id,
+        onPick: () => setPickedDirectId(item.id),
+      }));
+
+  // 화면이 다시 그려질 때마다 주보를 처음부터 다시 받지 않도록 기억해 둡니다
+  const viewerSource = useMemo((): BulletinViewerSource | null => {
+    if (isDriveMode) {
+      if (!activeDriveBundle) return null;
+      const urls = activeDriveBundle.files.map(
+        (f) => `/api/bulletin/drive/file?id=${encodeURIComponent(f.id)}`
+      );
+      return activeDriveBundle.kind === "pdf"
+        ? { kind: "pdf", url: urls[0] }
+        : { kind: "images", urls };
     }
-  } else if (!isDriveMode && activeDirectBulletin) {
+    if (!activeDirectBulletin) return null;
     const urls = activeDirectBulletin.page_urls;
-    if (urls.length === 1 && /\.pdf($|\?)/i.test(urls[0])) {
-      viewerSource = { kind: "pdf", url: urls[0] };
-    } else {
-      viewerSource = {
-        kind: "images",
-        urls,
-      };
-    }
-  }
+    return urls.length === 1 && /\.pdf($|\?)/i.test(urls[0])
+      ? { kind: "pdf", url: urls[0] }
+      : { kind: "images", urls };
+  }, [isDriveMode, activeDriveBundle, activeDirectBulletin]);
 
   return (
     <AppShell title="이번주 주보" backHref="/">
       <div className="space-y-3.5">
-        {/* 주보 날짜 고르기 */}
-        <div role="group" aria-label="주보 날짜 고르기">
-          {isDriveMode ? (
-            driveBundles.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {driveBundles.map((bundle, idx) => {
-                  const active = bundle.id === selectedDriveBundleId;
-                  return (
-                    <button
-                      key={bundle.id}
-                      type="button"
-                      onClick={() => setSelectedDriveBundleId(bundle.id)}
-                      className={[
-                        "min-h-11 px-4 rounded-full text-base font-semibold whitespace-nowrap active:scale-[0.96] transition-transform",
-                        active
-                          ? "bg-primary text-white"
-                          : "bg-white text-deep",
-                      ].join(" ")}
-                    >
-                      {idx === 0 ? "최신 · " : ""}
-                      {shortBulletinLabel(bundle.label)}
-                    </button>
-                  );
-                })}
-              </div>
-            )
-          ) : directBulletins.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {directBulletins.map((item, idx) => {
-                const active = item.id === activeDirectBulletin?.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setPickedDirectId(item.id)}
-                    className={[
-                      "min-h-11 px-4 rounded-full text-base font-semibold whitespace-nowrap active:scale-[0.96] transition-transform",
-                      active
-                        ? "bg-primary text-white"
-                        : "bg-white text-deep",
-                    ].join(" ")}
-                  >
-                    {idx === 0 ? "최신 · " : ""}
-                    {shortBulletinLabel(item.title || item.bulletin_date)}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
+        {choices.length > 1 && (
+          <div
+            role="group"
+            aria-label="주보 날짜 고르기"
+            className="grid grid-cols-2 gap-2"
+          >
+            {choices.map((choice) => (
+              <button
+                key={choice.id}
+                type="button"
+                onClick={choice.onPick}
+                aria-pressed={choice.active}
+                className={`min-h-12 px-3 py-1 rounded-full text-base font-bold active:scale-[0.96] transition-transform ${choice.active ? "bg-primary text-white" : "bg-white text-deep"}`}
+              >
+                {shortBulletinLabel(choice.label)}
+              </button>
+            ))}
+          </div>
+        )}
 
         {isDriveMode && driveLoading ? (
           <Card className="py-14 flex flex-col items-center justify-center gap-2.5 text-sub">

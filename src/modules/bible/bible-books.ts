@@ -1,4 +1,5 @@
 import {
+  DEFAULT_BIBLE_AUDIO_URL,
   DEFAULT_BIBLE_READING_URL_TEMPLATE,
   sanitizeExternalUrl,
 } from "@/lib/types";
@@ -130,22 +131,44 @@ export function getBookChapterKeys(book: BibleBook): string[] {
   return keys;
 }
 
-export function buildBibleReadingUrl(
-  template: string | null | undefined,
-  bskoreaCode: string,
+function fillChapterUrl(
+  template: string,
+  bookCode: string,
   chapter: number
 ): string {
-  const tpl =
-    template && template.trim()
-      ? template.trim()
-      : DEFAULT_BIBLE_READING_URL_TEMPLATE;
-  const raw = tpl
-    .replace(/\{book\}/g, encodeURIComponent(bskoreaCode))
-    .replace(/\{chap\}/g, String(chapter));
-  return (
-    sanitizeExternalUrl(raw) ||
-    `https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book=${encodeURIComponent(bskoreaCode)}&chap=${chapter}`
+  return sanitizeExternalUrl(
+    template
+      .trim()
+      .replace(/\{book\}/g, encodeURIComponent(bookCode))
+      .replace(/\{chap\}/g, String(chapter))
   );
+}
+
+export function buildBibleReadingUrl(
+  template: string | null | undefined,
+  bookCode: string,
+  chapter: number
+): string {
+  return (
+    fillChapterUrl(template ?? "", bookCode, chapter) ||
+    fillChapterUrl(DEFAULT_BIBLE_READING_URL_TEMPLATE, bookCode, chapter)
+  );
+}
+
+export function buildBibleAudioUrl(
+  template: string | null | undefined,
+  bookCode: string,
+  chapter: number
+): string {
+  return (
+    fillChapterUrl(template ?? "", bookCode, chapter) ||
+    fillChapterUrl(DEFAULT_BIBLE_AUDIO_URL, bookCode, chapter)
+  );
+}
+
+/** 장마다 다른 주소로 열리는지 (채널 주소 하나만 적어 둔 교회도 있습니다) */
+export function opensByChapter(template: string): boolean {
+  return template.includes("{chap}");
 }
 
 /** 장 키 목록을 읽기 쉬운 한국어 범위(예: "창세기 1~3장", "출애굽기 39~40장 · 레위기 1장")로 변환 */

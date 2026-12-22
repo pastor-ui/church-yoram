@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import { X } from "lucide-react";
 import { Button } from "./Button";
+import { useBackToClose } from "./use-back-to-close";
 
 export interface BottomSheetProps {
   open: boolean;
@@ -21,6 +22,8 @@ export function BottomSheet({
   children,
   footer,
 }: BottomSheetProps) {
+  useBackToClose(open, onClose);
+
   useEffect(() => {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;

@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 
-export interface YoutubeLatestVideo {
+export interface YoutubeVideo {
   videoId: string;
   title: string;
   publishedAt: string;
   thumbnailUrl: string;
   videoUrl: string;
 }
+
+const RECENT_VIDEO_COUNT = 6;
 
 const ALLOWED_YT_HOSTS = new Set([
   "youtube.com",
@@ -34,11 +36,7 @@ function decodeXmlEntities(raw: string): string {
     .trim();
 }
 
-function parseFirstEntryFromAtomXml(xml: string): YoutubeLatestVideo | null {
-  const entryMatch = xml.match(/<entry>([\s\S]*?)<\/entry>/i);
-  if (!entryMatch?.[1]) return null;
-  const entry = entryMatch[1];
-
+function parseEntry(entry: string): YoutubeVideo | null {
   const videoIdMatch = entry.match(/<yt:videoId>([^<]+)<\/yt:videoId>/i);
   const titleMatch = entry.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const pubMatch = entry.match(/<published>([^<]+)<\/published>/i);
@@ -53,6 +51,15 @@ function parseFirstEntryFromAtomXml(xml: string): YoutubeLatestVideo | null {
     thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
     videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
   };
+}
+
+/** 최근 영상부터. 재생목록은 넣은 순서대로 오기 때문에 올린 날짜로 다시 정렬합니다. */
+function parseRecentVideos(xml: string): YoutubeVideo[] {
+  return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/gi)]
+    .map((match) => parseEntry(match[1]))
+    .filter((video): video is YoutubeVideo => video !== null)
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+    .slice(0, RECENT_VIDEO_COUNT);
 }
 
 async function resolveRssFeedUrl(rawUrl: string): Promise<string | null> {
@@ -120,12 +127,12 @@ async function resolveRssFeedUrl(rawUrl: string): Promise<string | null> {
   return null;
 }
 
-async function fetchLatestVideoForUrl(
+async function fetchRecentVideos(
   rawUrl: string
-): Promise<YoutubeLatestVideo | null> {
+): Promise<YoutubeVideo[]> {
   try {
     const feedUrl = await resolveRssFeedUrl(rawUrl);
-    if (!feedUrl) return null;
+    if (!feedUrl) return [];
 
     const res = await fetch(feedUrl, {
       method: "GET",
@@ -135,12 +142,11 @@ async function fetchLatestVideoForUrl(
         Accept: "application/atom+xml,application/xml,text/xml;q=0.9",
       },
     });
-    if (!res.ok) return null;
+    if (!res.ok) return [];
 
-    const xml = await res.text();
-    return parseFirstEntryFromAtomXml(xml);
+    return parseRecentVideos(await res.text());
   } catch {
-    return null;
+    return [];
   }
 }
 
@@ -157,7 +163,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const video = await fetchLatestVideoForUrl(url);
+  const video = (await fetchRecentVideos(url))[0] ?? null;
   return NextResponse.json(
     { ok: true, video },
     {
@@ -181,13 +187,11 @@ export async function POST(request: NextRequest) {
 
     const uniqueUrls = Array.from(new Set(rawUrls));
     const entries = await Promise.all(
-      uniqueUrls.map(async (u) => [u, await fetchLatestVideoForUrl(u)] as const)
+      uniqueUrls.map(async (u) => [u, await fetchRecentVideos(u)] as const)
     );
 
-    const videos: Record<string, YoutubeLatestVideo | null> = {};
-    for (const [u, v] of entries) {
-      videos[u] = v;
-    }
+    const videos: Record<string, YoutubeVideo[]> =
+      Object.fromEntries(entries);
 
     return NextResponse.json(
       { ok: true, videos },

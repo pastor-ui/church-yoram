@@ -12,7 +12,7 @@ church-yoram/
 ├─ .env.example                     # 환경변수 템플릿 (실제 비밀키 제외)
 ├─ public/
 │  ├─ manifest.json                 # PWA 홈 화면 설치 매니페스트 (#FFFDF7 크림 테마)
-│  ├─ pdf.worker.min.mjs            # pdfjs-dist 로컬 워커 (외부 CDN 무의존)
+│  ├─ pdfjs/                        # pdfjs-dist 로컬 정적 자산 (pdf.worker.min.mjs · cmaps · standard_fonts)
 │  └─ icons/                        # 범용 교회 앱 아이콘 (SVG / PNG 192·512)
 └─ src/
    ├─ app/                          # Next.js App Router (얇은 라우트 진입점 + 서버 API)
@@ -29,9 +29,11 @@ church-yoram/
    │  └─ api/
    │     ├─ verse-qr/route.ts       # QR URL → SSRF 방어 + og:image/메인 이미지 추출·프록시
    │     ├─ youtube/feed/route.ts   # 유튜브 무료 Atom RSS 프록시 (재생목록·채널·핸들 자동 판별, 30분 캐시)
-   │     └─ bulletin/drive/
-   │        ├─ route.ts             # Google Drive 주보 PDF + 다중 이미지 주간 묶음 조회
-   │        └─ file/route.ts        # Google Drive 주보 파일 안전 스트림 프록시
+   │     └─ bulletin/
+   │        ├─ overlay/route.ts     # 주보 기본 바탕 이미지(templateOverlay) 동일 출처 안전 프록시 (CORS 차단 해제)
+   │        └─ drive/
+   │           ├─ route.ts          # Google Drive 주보 PDF + 다중 이미지 주간 묶음 조회
+   │           └─ file/route.ts     # Google Drive 주보 파일 안전 검증(%PDF-) 및 버퍼 프록시
    │
    ├─ design-system/                # 전 페이지 공통 UI 규격 (아침 햇살 크림 + 멀티 파스텔)
    │  ├─ index.ts                   # 공통 export 진입점

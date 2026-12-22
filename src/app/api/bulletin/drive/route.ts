@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
 import { loadYoramConfig } from "@/lib/yoram-config";
 import { extractGoogleDriveFolderId } from "@/lib/types";
+import {
+  listDriveFolderBulletins,
+  type DriveBulletinFile,
+} from "@/lib/drive-bulletin";
 
-export interface DriveBulletinFile {
-  id: string;
-  name: string;
-  mimeType: string;
-  modifiedTime: string;
-  size?: string;
-}
+export type { DriveBulletinFile };
 
 export interface DriveBulletinBundle {
   id: string;
@@ -22,14 +20,13 @@ function stripExtension(name: string): string {
   return name.replace(/\.(pdf|png|jpe?g|webp)$/i, "").trim();
 }
 
-/**
- * 같은 주간에 올라온 다중 이미지(예: ...983.jpg + ...983_01.jpg, 20261220_1.jpg + 20261220_2.jpg, 주보_겉지.jpg + 주보_속지.jpg)를
- * 하나의 주보 묶음으로 묶기 위한 정규화 접두어 추출
- */
 function extractImageGroupKey(filename: string): string {
   const base = stripExtension(filename);
   const cleaned = base
-    .replace(/[\s_-]*(겉지|속지|앞면|뒷면|표지|내지|outer|inner|cover|inside)$/i, "")
+    .replace(
+      /[\s_-]*(겉지|속지|앞면|뒷면|표지|내지|outer|inner|cover|inside)$/i,
+      ""
+    )
     .replace(/[\s_-]*(?:page|p)?0?[1-9]$/i, "")
     .trim();
   return (cleaned || base).toLowerCase();
@@ -62,7 +59,6 @@ function groupDriveFilesIntoBundles(
     }
   }
 
-  // 접두어 기준 묶음 생성
   const singleImageBuckets: DriveBulletinFile[] = [];
   for (const [, list] of imageBuckets) {
     if (list.length >= 2) {
@@ -85,7 +81,6 @@ function groupDriveFilesIntoBundles(
     }
   }
 
-  // 접두어가 다르더라도 30분 이내 같은 날 업로드된 이미지 2~4장은 한 주보로 자연스럽게 묶기
   const sortedSingles = [...singleImageBuckets].sort((a, b) =>
     b.modifiedTime.localeCompare(a.modifiedTime)
   );
@@ -165,49 +160,26 @@ export async function GET() {
       });
     }
 
-    const escapedFolderId = folderId.replace(/'/g, "\\'");
-    const q = `'${escapedFolderId}' in parents and trashed = false and (mimeType = 'application/pdf' or mimeType contains 'image/')`;
-
-    const fetchPageSize = Math.min(100, Math.max(keepWeeks * 6, 20));
-    const params = new URLSearchParams({
-      q,
-      orderBy: "modifiedTime desc",
-      pageSize: String(fetchPageSize),
-      fields: "files(id,name,mimeType,modifiedTime,size)",
-      supportsAllDrives: "true",
-      includeItemsFromAllDrives: "true",
-      key: apiKey,
-    });
-
-    const driveRes = await fetch(
-      `https://www.googleapis.com/drive/v3/files?${params.toString()}`,
-      {
-        method: "GET",
-        signal: AbortSignal.timeout(8000),
-        next: { revalidate: 120 },
-      }
-    );
-
-    if (!driveRes.ok) {
+    const listRes = await listDriveFolderBulletins(folderId, apiKey, keepWeeks);
+    if (!listRes.ok) {
       return NextResponse.json({
         ok: false,
         unconfigured: false,
-        reason: "drive_api_error",
+        reason: listRes.reason || "drive_api_error",
         message:
-          "구글 드라이브 주보 폴더에 접근하지 못했습니다. 폴더 공유 설정('링크가 있는 모든 사용자 보기 가능')과 API 키를 확인해 주세요.",
+          listRes.message ||
+          "구글 드라이브 주보 폴더에 접근하지 못했습니다. 공유 설정과 API 키를 확인해 주세요.",
         files: [],
         bundles: [],
       });
     }
 
-    const json = (await driveRes.json()) as { files?: DriveBulletinFile[] };
-    const files = Array.isArray(json.files) ? json.files : [];
-    const bundles = groupDriveFilesIntoBundles(files, keepWeeks);
+    const bundles = groupDriveFilesIntoBundles(listRes.files, keepWeeks);
 
     return NextResponse.json({
       ok: true,
       unconfigured: false,
-      files: files.slice(0, keepWeeks),
+      files: listRes.files.slice(0, keepWeeks),
       bundles,
     });
   } catch {

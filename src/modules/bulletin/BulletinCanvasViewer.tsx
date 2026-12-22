@@ -1,15 +1,18 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import {
   ArrowLeftRight,
   BookOpen,
   ChevronLeft,
   ChevronRight,
   Columns2,
+  ExternalLink,
   Layers,
   Loader2,
   Maximize2,
+  RefreshCw,
   RotateCcw,
   ZoomIn,
   ZoomOut,
@@ -43,11 +46,32 @@ interface DisplaySlide {
   isBlobUrl: boolean;
 }
 
+interface ViewerErrorState {
+  title: string;
+  detail: string;
+}
+
 export interface BulletinCanvasViewerProps {
   source: BulletinViewerSource;
   defaultSplitMode: YoramBulletinSplitMode;
   defaultCoverSheet: YoramBulletinCoverSheet;
   templateOverlay?: YoramTemplateOverlay;
+}
+
+function hasPdfSignature(bytes: Uint8Array): boolean {
+  const limit = Math.min(bytes.byteLength, 16);
+  for (let i = 0; i <= limit - 5; i++) {
+    if (
+      bytes[i] === 0x25 &&
+      bytes[i + 1] === 0x50 &&
+      bytes[i + 2] === 0x44 &&
+      bytes[i + 3] === 0x46 &&
+      bytes[i + 4] === 0x2d
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -58,6 +82,38 @@ function loadImage(url: string): Promise<HTMLImageElement> {
     img.onerror = () => reject(new Error("이미지를 불러오지 못했습니다."));
     img.src = url;
   });
+}
+
+/**
+ * 동일 출처 프록시(/api/bulletin/overlay?slot=page1|page2)에서 바탕 이미지를 Blob으로 안전 로드
+ * - 외부 도메인 CORS Tainted Canvas(SecurityError)를 원천 차단합니다.
+ */
+async function loadOverlayImageFromSameOrigin(
+  slot: "page1" | "page2"
+): Promise<HTMLImageElement | null> {
+  let blobUrl = "";
+  try {
+    const res = await fetch(`/api/bulletin/overlay?slot=${slot}`, {
+      method: "GET",
+      cache: "force-cache",
+    });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    if (!blob.type.startsWith("image/") || blob.size === 0) return null;
+
+    blobUrl = URL.createObjectURL(blob);
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("바탕 이미지 디코딩 실패"));
+      el.src = blobUrl;
+    });
+    URL.revokeObjectURL(blobUrl);
+    return img;
+  } catch {
+    if (blobUrl) URL.revokeObjectURL(blobUrl);
+    return null;
+  }
 }
 
 function canvasToJpegBlobUrl(
@@ -78,23 +134,21 @@ function canvasToJpegBlobUrl(
 
 /**
  * 주보 기본 바탕 이미지 위에 PDF 캔버스를 multiply 블렌딩으로 합성
- * - church-admin 정렬 도구의 `transformOrigin: center center`,
- *   `translate(x%, y%) scale(scaleX/100, scaleY/100)` 공식과 100% 동일하게 일치합니다.
+ * - 동일 출처 프록시(/api/bulletin/overlay) + 이중 try/catch로 어떤 오류에도 PDF 원본 표시를 보장합니다.
  */
 async function compositePdfWithTemplate(
   pdfCanvas: HTMLCanvasElement,
-  templateUrl: string,
+  slot: "page1" | "page2",
   adjust: YoramTemplatePageAdjust
 ): Promise<{ blobUrl: string; width: number; height: number } | null> {
-  if (!templateUrl.trim()) return null;
-
   try {
-    const templateImg = await loadImage(templateUrl);
+    const templateImg = await loadOverlayImageFromSameOrigin(slot);
+    if (!templateImg) return null;
+
     const tplW = templateImg.naturalWidth || templateImg.width;
     const tplH = templateImg.naturalHeight || templateImg.height;
     if (tplW <= 0 || tplH <= 0) return null;
 
-    // 고해상도 유지하면서 바탕 이미지 종횡비(인쇄 용지 기준)에 정확히 맞춤
     const outW = Math.max(pdfCanvas.width, tplW);
     const outH = Math.max(1, Math.round(outW * (tplH / tplW)));
 
@@ -104,13 +158,13 @@ async function compositePdfWithTemplate(
     const ctx = outCanvas.getContext("2d");
     if (!ctx) return null;
 
-    // 1) 순백 배경 + 바탕 이미지 렌더
+    // 1) 순백 배경 + 바탕 이미지
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, outW, outH);
     ctx.drawImage(templateImg, 0, 0, outW, outH);
 
-    // 2) multiply 모드로 PDF 글자 레이어 합성 (보정값 x, y, scaleX, scaleY 반영)
+    // 2) multiply 모드로 PDF 글자 레이어 합성 (church-admin 보정 공식 100% 일치)
     ctx.save();
     ctx.globalCompositeOperation = "multiply";
     const dw = outW * (adjust.scaleX / 100);
@@ -134,7 +188,6 @@ async function compositePdfWithTemplate(
     const blobUrl = await canvasToJpegBlobUrl(outCanvas, 0.93);
     return { blobUrl, width: outW, height: outH };
   } catch {
-    // 바탕 이미지 로드/CORS 실패 시 에러 없이 원본 PDF만 안전 폴백
     return null;
   }
 }
@@ -188,11 +241,12 @@ export function BulletinCanvasViewer({
   const [coverSheet, setCoverSheet] =
     useState<YoramBulletinCoverSheet>(defaultCoverSheet);
   const [overlayOn, setOverlayOn] = useState(true);
+  const [retryTick, setRetryTick] = useState(0);
 
   const [rawSheets, setRawSheets] = useState<RenderedSheet[]>([]);
   const [slides, setSlides] = useState<DisplaySlide[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [errorState, setErrorState] = useState<ViewerErrorState | null>(null);
   const [currentIdx, setCurrentIdx] = useState(0);
 
   const [scale, setScale] = useState(1);
@@ -246,20 +300,20 @@ export function BulletinCanvasViewer({
     [source]
   );
 
-  // 1) 원본 시트 로드 (+ PDF이고 templateOverlay 활성화 시 multiply 자동 합성)
+  // 1) 원본 시트 로드 (+ PDF이고 templateOverlay 활성화 시 동일 출처 프록시 기반 multiply 합성)
   useEffect(() => {
     let cancelled = false;
     const createdBlobUrls: string[] = [];
 
     async function loadSheets() {
       setLoading(true);
-      setError("");
+      setErrorState(null);
       setCurrentIdx(0);
       setScale(1);
       setOffset({ x: 0, y: 0 });
 
       try {
-        // JPG/PNG 등 이미지 주보에는 바탕 중복 합성 금지
+        // JPG/PNG 이미지 주보에는 바탕 중복 합성 금지
         if (source.kind === "images") {
           const sheets: RenderedSheet[] = [];
           for (const url of source.urls) {
@@ -290,16 +344,84 @@ export function BulletinCanvasViewer({
           return;
         }
 
-        const pdfjsLib = await import("pdfjs-dist");
-        pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+        // 단계 A: PDF 바이트 다운로드 및 HTTP 상태 / %PDF- 시그니처 검증
+        let pdfBytes: Uint8Array;
+        try {
+          const res = await fetch(source.url, {
+            method: "GET",
+            cache: "no-store",
+          });
+          if (!res.ok) {
+            let serverMsg = "";
+            try {
+              const errJson = (await res.json()) as { message?: string };
+              if (typeof errJson?.message === "string") {
+                serverMsg = errJson.message;
+              }
+            } catch {
+              // ignore non-json error body
+            }
+            if (!cancelled) {
+              setErrorState({
+                title: "주보 파일을 화면에 표시하지 못했습니다.",
+                detail: serverMsg
+                  ? `다운로드 오류 (HTTP ${res.status}) · ${serverMsg}`
+                  : `다운로드 오류 (HTTP ${res.status})`,
+              });
+              setRawSheets([]);
+            }
+            return;
+          }
 
-        const loadingTask = pdfjsLib.getDocument({
-          url: source.url,
-          withCredentials: false,
-        });
-        const pdf = await loadingTask.promise;
+          pdfBytes = new Uint8Array(await res.arrayBuffer());
+          if (!hasPdfSignature(pdfBytes)) {
+            if (!cancelled) {
+              setErrorState({
+                title: "주보 파일을 화면에 표시하지 못했습니다.",
+                detail: "잘못된 PDF 응답 (올바른 PDF 파일이 아닙니다)",
+              });
+              setRawSheets([]);
+            }
+            return;
+          }
+        } catch {
+          if (!cancelled) {
+            setErrorState({
+              title: "주보 파일을 화면에 표시하지 못했습니다.",
+              detail: "네트워크 다운로드 오류 (잠시 후 다시 시도해 주세요)",
+            });
+            setRawSheets([]);
+          }
+          return;
+        }
+
+        // 단계 B: 로컬 PDF.js 엔진 & 워커(/pdfjs/pdf.worker.min.mjs) + 한글 CMap 로드
+        let pdf: PDFDocumentProxy;
+
+        try {
+          const pdfjsLib = await import("pdfjs-dist");
+          pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
+
+          const loadingTask = pdfjsLib.getDocument({
+            data: pdfBytes,
+            cMapUrl: "/pdfjs/cmaps/",
+            cMapPacked: true,
+            standardFontDataUrl: "/pdfjs/standard_fonts/",
+          });
+          pdf = await loadingTask.promise;
+        } catch {
+          if (!cancelled) {
+            setErrorState({
+              title: "주보 파일을 화면에 표시하지 못했습니다.",
+              detail: "PDF 엔진 로드 실패 (아래 원본 PDF 열기로 바로 보실 수 있습니다)",
+            });
+            setRawSheets([]);
+          }
+          return;
+        }
+
+        // 단계 C: 페이지별 고해상도 캔버스 렌더 + 선택 바탕 이미지 multiply 합성
         const sheets: RenderedSheet[] = [];
-
         const targetWidth =
           defaultSplitMode === "fold3_booklet"
             ? 2700
@@ -323,7 +445,6 @@ export function BulletinCanvasViewer({
           const ctx = pdfCanvas.getContext("2d");
           if (!ctx) continue;
 
-          // 순백 배경(#FFFFFF)으로 PDF 페이지 렌더링
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(0, 0, pdfCanvas.width, pdfCanvas.height);
           await page.render({ canvasContext: ctx, viewport }).promise;
@@ -331,34 +452,42 @@ export function BulletinCanvasViewer({
           const plainBlobUrl = await canvasToJpegBlobUrl(pdfCanvas, 0.93);
           createdBlobUrls.push(plainBlobUrl);
 
-          // 1쪽·2쪽 바탕 이미지가 등록되어 있으면 multiply 자동 합성 (실패 시 원본 폴백)
           let compositedSrc: string | null = null;
           let compositedWidth = pdfCanvas.width;
           let compositedHeight = pdfCanvas.height;
 
-          if (overlayEnabledForPdf && templateOverlay && (i === 1 || i === 2)) {
-            const tplUrl =
-              i === 1
-                ? templateOverlay.page1ImageUrl
-                : templateOverlay.page2ImageUrl;
-            const adjust =
-              i === 1
-                ? templateOverlay.page1Adjust
-                : templateOverlay.page2Adjust;
+          // 이중 try/catch: 바탕 합성이 실패해도 원본 PDF와 3면 분할은 절대 실패하지 않음
+          try {
+            if (
+              overlayEnabledForPdf &&
+              templateOverlay &&
+              (i === 1 || i === 2)
+            ) {
+              const hasTplUrl =
+                i === 1
+                  ? Boolean(templateOverlay.page1ImageUrl)
+                  : Boolean(templateOverlay.page2ImageUrl);
+              const adjust =
+                i === 1
+                  ? templateOverlay.page1Adjust
+                  : templateOverlay.page2Adjust;
 
-            if (tplUrl) {
-              const composited = await compositePdfWithTemplate(
-                pdfCanvas,
-                tplUrl,
-                adjust
-              );
-              if (composited) {
-                createdBlobUrls.push(composited.blobUrl);
-                compositedSrc = composited.blobUrl;
-                compositedWidth = composited.width;
-                compositedHeight = composited.height;
+              if (hasTplUrl) {
+                const composited = await compositePdfWithTemplate(
+                  pdfCanvas,
+                  i === 1 ? "page1" : "page2",
+                  adjust
+                );
+                if (composited) {
+                  createdBlobUrls.push(composited.blobUrl);
+                  compositedSrc = composited.blobUrl;
+                  compositedWidth = composited.width;
+                  compositedHeight = composited.height;
+                }
               }
             }
+          } catch {
+            compositedSrc = null;
           }
 
           sheets.push({
@@ -371,12 +500,21 @@ export function BulletinCanvasViewer({
           });
         }
 
-        if (!cancelled) setRawSheets(sheets);
+        if (!cancelled) {
+          if (sheets.length === 0) {
+            setErrorState({
+              title: "주보 파일을 화면에 표시하지 못했습니다.",
+              detail: "PDF 페이지 렌더링 결과가 비어 있습니다",
+            });
+          }
+          setRawSheets(sheets);
+        }
       } catch {
         if (!cancelled) {
-          setError(
-            "주보 파일을 화면에 표시하지 못했습니다. 잠시 후 다시 시도해 주세요."
-          );
+          setErrorState({
+            title: "주보 파일을 화면에 표시하지 못했습니다.",
+            detail: "주보 렌더링 중 예기치 못한 오류가 발생했습니다",
+          });
           setRawSheets([]);
         }
       } finally {
@@ -390,15 +528,21 @@ export function BulletinCanvasViewer({
       cancelled = true;
       createdBlobUrls.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [source, sourceKey, defaultSplitMode, overlayEnabledForPdf, overlaySignature, templateOverlay]);
+  }, [
+    source,
+    sourceKey,
+    defaultSplitMode,
+    overlayEnabledForPdf,
+    overlaySignature,
+    templateOverlay,
+    retryTick,
+  ]);
 
-  // 실제로 바탕 합성에 성공한 시트가 1장 이상 있는지 여부 (뷰어 상단 [바탕 ON/OFF] 버튼 노출 기준)
   const hasCompositedSheet = useMemo(
     () => rawSheets.some((s) => Boolean(s.compositedSrc)),
     [rawSheets]
   );
 
-  // 현재 [바탕 ON/OFF] 토글에 따라 활성화된 시트 목록 선택
   const activeSheets = useMemo(
     () =>
       rawSheets.map((s) => {
@@ -459,7 +603,6 @@ export function BulletinCanvasViewer({
         defaultSplitMode === "fold3_booklet" ? "fold3_booklet" : "split2";
 
       if (effectiveMode === "fold3_booklet") {
-        // 3면 접지 2장(겉지 + 속지) → 실제 인쇄 주보 책자순 6쪽 완벽 정렬
         if (activeSheets.length === 2 && wideSheetCount === 2) {
           const [panelsA, panelsB] = await Promise.all([
             sliceImageIntoPanels(activeSheets[0].src, 3),
@@ -526,7 +669,6 @@ export function BulletinCanvasViewer({
         return;
       }
 
-      // 2면 반쪽 분할
       const nextSlides: DisplaySlide[] = [];
       for (let i = 0; i < activeSheets.length; i++) {
         const sheet = activeSheets[i];
@@ -672,7 +814,7 @@ export function BulletinCanvasViewer({
 
   return (
     <div className="space-y-3">
-      {/* 상단 뷰어 툴바: [한 면씩 보기 | 원본 펼침] + 확대 + [바탕 ON/OFF] + [겉지·속지 전환] */}
+      {/* 상단 뷰어 툴바 */}
       <Card slim className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           {canToggleSplit ? (
@@ -753,7 +895,6 @@ export function BulletinCanvasViewer({
           </div>
         </div>
 
-        {/* 보조 컨트롤 바: [바탕 ON/OFF] (고대비 흰 바탕 전환) + [겉지·속지 전환] */}
         {showSecondaryBar && (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-amber-100/80">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -809,9 +950,38 @@ export function BulletinCanvasViewer({
                 : "주보 페이지를 준비하는 중입니다…"}
             </p>
           </div>
-        ) : error ? (
-          <div className="py-16 px-5 text-center space-y-2">
-            <p className="text-sm font-semibold text-slate-800">{error}</p>
+        ) : errorState ? (
+          <div className="py-12 px-5 text-center space-y-3.5 bg-white">
+            <div className="space-y-1.5">
+              <p className="text-sm font-bold text-slate-900">
+                {errorState.title}
+              </p>
+              <p className="text-xs text-slate-500 leading-relaxed break-keep">
+                {errorState.detail}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <Button
+                variant="primary"
+                tone="lavender"
+                size="secondary"
+                onClick={() => setRetryTick((t) => t + 1)}
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>다시 시도</span>
+              </Button>
+              {source.kind === "pdf" && (
+                <a
+                  href={source.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-9 px-3 py-1.5 rounded-xl text-xs font-bold bg-violet-50 text-violet-800 border border-violet-200/80 hover:bg-violet-100/80 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                >
+                  <span>원본 PDF 새 창으로 열기</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+            </div>
           </div>
         ) : !activeSlide ? (
           <div className="py-16 px-5 text-center">

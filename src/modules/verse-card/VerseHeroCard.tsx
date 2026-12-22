@@ -156,14 +156,26 @@ export function VerseHeroCard({
           <div className="space-y-3">
             <Link
               href="/verse"
-              className="block rounded-xl overflow-hidden border border-amber-200/60 bg-white active:scale-[0.99] transition-transform"
+              className="block rounded-2xl overflow-hidden border border-amber-200/60 bg-amber-50/50 active:scale-[0.99] transition-transform"
             >
-              <div className="relative w-full aspect-[16/10] bg-amber-50/40 flex items-center justify-center overflow-hidden">
+              {/* 책갈피 비율 말씀카드가 위아래 잘림 없이 또렷하게 보이도록 은은한 블러 배경 프레임 적용 */}
+              <div className="relative w-full min-h-[240px] px-4 py-4 flex items-center justify-center overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={previewUrl}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-45 saturate-125"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-white/35"
+                />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={previewUrl}
                   alt="저장된 올 한해의 말씀 카드"
-                  className="w-full h-full object-contain bg-white"
+                  className="relative z-10 max-h-[380px] max-w-full w-auto h-auto object-contain rounded-xl shadow-md ring-1 ring-white/80"
                 />
               </div>
             </Link>

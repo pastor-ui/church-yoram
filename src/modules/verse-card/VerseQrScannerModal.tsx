@@ -229,7 +229,7 @@ export function VerseQrScannerModal({
         {/* 자동 추출 불가 시 안전장치 패널 */}
         {fallbackState ? (
           <div className="rounded-2xl bg-amber-50 border border-amber-200/80 p-4 space-y-3">
-            <p className="text-xs font-medium text-amber-950 leading-relaxed">
+            <p className="text-xs font-medium text-amber-950 leading-relaxed break-keep">
               {fallbackState.message}
             </p>
             <div className="space-y-2">
@@ -237,13 +237,14 @@ export function VerseQrScannerModal({
                 href={fallbackState.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full h-11 rounded-xl px-4 text-sm font-semibold bg-teal-700 text-white hover:bg-teal-800 inline-flex items-center justify-center gap-1.5 transition-colors"
+                className="w-full min-h-11 rounded-xl px-4 py-2 text-sm font-semibold bg-gradient-to-r from-orange-500 to-rose-500 text-white hover:from-orange-600 hover:to-rose-600 shadow-xs inline-flex items-center justify-center gap-1.5 text-center transition-colors"
               >
-                <span>QR 페이지 열어 이미지 저장하기</span>
-                <ExternalLink className="w-4 h-4" />
+                <span>QR 웹페이지 열기 (길게 눌러 이미지 저장)</span>
+                <ExternalLink className="w-4 h-4 shrink-0" />
               </a>
               <Button
                 variant="secondary"
+                tone="sunshine"
                 size="primary"
                 fullWidth
                 onClick={() => {
@@ -257,9 +258,9 @@ export function VerseQrScannerModal({
             </div>
           </div>
         ) : fetching ? (
-          <div className="rounded-2xl bg-teal-50/70 border border-teal-200/70 py-10 px-4 text-center space-y-2.5">
-            <Loader2 className="w-8 h-8 text-teal-700 animate-spin mx-auto" />
-            <p className="text-sm font-semibold text-teal-900">
+          <div className="rounded-2xl bg-amber-50/80 border border-amber-200/70 py-10 px-4 text-center space-y-2.5">
+            <Loader2 className="w-8 h-8 text-orange-500 animate-spin mx-auto" />
+            <p className="text-sm font-semibold text-amber-950">
               말씀카드 이미지를 안전하게 가져오는 중입니다…
             </p>
             <p className="text-xs text-slate-500">
@@ -276,7 +277,7 @@ export function VerseQrScannerModal({
               />
               {cameraState === "starting" && (
                 <div className="absolute inset-0 bg-slate-900/80 flex flex-col items-center justify-center gap-2 text-white">
-                  <Loader2 className="w-7 h-7 animate-spin text-teal-300" />
+                  <Loader2 className="w-7 h-7 animate-spin text-amber-300" />
                   <p className="text-xs font-medium">카메라를 켜는 중입니다…</p>
                 </div>
               )}
@@ -313,6 +314,7 @@ export function VerseQrScannerModal({
           {!fallbackState && (
             <Button
               variant="secondary"
+              tone="sunshine"
               size="primary"
               fullWidth
               onClick={() => {
@@ -347,9 +349,14 @@ export function VerseQrScannerModal({
                 onChange={(e) => setManualUrl(e.target.value)}
                 placeholder="https://..."
                 required
-                className="flex-1 min-w-0 h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:outline-none focus:border-teal-600"
+                className="flex-1 min-w-0 h-9 rounded-lg border border-amber-200 bg-white px-3 text-xs text-slate-900 focus:outline-none focus:border-orange-500"
               />
-              <Button type="submit" size="secondary" variant="primary">
+              <Button
+                type="submit"
+                size="secondary"
+                variant="primary"
+                tone="sunshine"
+              >
                 가져오기
               </Button>
             </form>

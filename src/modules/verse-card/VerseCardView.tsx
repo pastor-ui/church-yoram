@@ -160,12 +160,23 @@ export function VerseCardView() {
         ) : stored && previewUrl ? (
           <>
             <Card noPadding className="overflow-hidden border-amber-200/70">
-              <div className="bg-amber-50/50 p-3 flex items-center justify-center">
+              <div className="relative min-h-[260px] bg-amber-50/50 p-4 flex items-center justify-center overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={previewUrl}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-45 saturate-125"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-white/35"
+                />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={previewUrl}
                   alt="올 한해의 말씀 카드"
-                  className="w-full max-h-[62dvh] object-contain rounded-xl shadow-xs bg-white"
+                  className="relative z-10 max-h-[68dvh] max-w-full w-auto h-auto object-contain rounded-xl shadow-md ring-1 ring-white/80"
                 />
               </div>
               <div className="px-4 py-3 border-t border-amber-100 flex items-center justify-between gap-2">
@@ -224,26 +235,34 @@ export function VerseCardView() {
             </Card>
 
             <Card className="space-y-2.5">
-              <p className="text-xs font-bold text-slate-700">말씀카드 관리</p>
-              <div className="grid grid-cols-2 gap-2">
+              <div>
+                <p className="text-sm font-bold text-slate-800">
+                  말씀카드 교체 · 관리
+                </p>
+                <p className="text-xs text-slate-500 mt-0.5 break-keep">
+                  새 QR을 찍거나 폰 사진첩에서 고르면 기존 카드가 바로
+                  교체됩니다.
+                </p>
+              </div>
+              <div className="space-y-2">
                 <Button
                   variant="secondary"
                   tone="sunshine"
-                  size="secondary"
+                  size="primary"
                   fullWidth
                   onClick={() => setQrOpen(true)}
                 >
                   <Camera className="w-4 h-4" />
-                  <span>QR 다시 찍기</span>
+                  <span>말씀카드 QR 다시 찍기</span>
                 </Button>
                 <Button
                   variant="outline"
-                  size="secondary"
+                  size="primary"
                   fullWidth
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  <ImageIcon className="w-4 h-4" />
-                  <span>갤러리 교체</span>
+                  <ImageIcon className="w-4 h-4 text-orange-500" />
+                  <span>저장된 사진에서 고르기</span>
                 </Button>
               </div>
               <Button

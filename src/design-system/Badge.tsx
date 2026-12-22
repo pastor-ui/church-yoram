@@ -8,7 +8,7 @@ export interface BadgeProps {
 }
 
 export function Badge({
-  tone = "teal",
+  tone = "sunshine",
   children,
   className = "",
 }: BadgeProps) {
@@ -16,7 +16,7 @@ export function Badge({
   return (
     <span
       className={[
-        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap leading-tight",
+        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap leading-tight",
         t.bg,
         t.text,
         t.border,

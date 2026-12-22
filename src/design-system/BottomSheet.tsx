@@ -39,7 +39,7 @@ export function BottomSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-label={title || "안내 창"}
@@ -47,22 +47,20 @@ export function BottomSheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[480px] bg-white rounded-t-3xl shadow-2xl border-t border-slate-200/80 flex flex-col max-h-[88dvh] pb-safe">
-        {/* 상단 드래그 핸들 바 */}
+      <div className="w-full max-w-[480px] bg-[#FFFDF7] rounded-t-3xl shadow-2xl border-t border-amber-100 flex flex-col max-h-[88dvh] pb-safe">
         <div className="flex justify-center pt-2.5 pb-1 shrink-0">
-          <div className="w-10 h-1.5 rounded-full bg-slate-200" />
+          <div className="w-10 h-1.5 rounded-full bg-amber-200/80" />
         </div>
 
-        {/* 헤더 */}
-        <div className="flex items-start justify-between gap-3 px-5 pt-2 pb-3 border-b border-slate-100 shrink-0">
+        <div className="flex items-start justify-between gap-3 px-5 pt-2 pb-3 border-b border-amber-100/80 shrink-0">
           <div className="min-w-0">
             {title && (
-              <h2 className="text-base font-bold text-slate-900 leading-snug">
+              <h2 className="text-base font-bold text-slate-900 leading-snug break-keep">
                 {title}
               </h2>
             )}
             {subtitle && (
-              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+              <p className="text-xs text-slate-600 mt-0.5 leading-relaxed break-keep">
                 {subtitle}
               </p>
             )}
@@ -79,12 +77,10 @@ export function BottomSheet({
           </Button>
         </div>
 
-        {/* 스크롤 본문 */}
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
 
-        {/* 선택 푸터 */}
         {footer && (
-          <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/70 shrink-0">
+          <div className="px-5 py-3 border-t border-amber-100/80 bg-amber-50/40 shrink-0">
             {footer}
           </div>
         )}

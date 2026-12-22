@@ -2,23 +2,28 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeftRight,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Columns2,
   Loader2,
   Maximize2,
   RotateCcw,
-  Square,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import { Button, Card } from "@/design-system";
+import type {
+  YoramBulletinCoverSheet,
+  YoramBulletinSplitMode,
+} from "@/lib/types";
 
 export type BulletinViewerSource =
   | { kind: "pdf"; url: string }
   | { kind: "images"; urls: string[] };
 
-interface RenderedPage {
+interface RenderedSheet {
   src: string;
   width: number;
   height: number;
@@ -33,7 +38,8 @@ interface DisplaySlide {
 
 export interface BulletinCanvasViewerProps {
   source: BulletinViewerSource;
-  defaultSplitSpread: boolean;
+  defaultSplitMode: YoramBulletinSplitMode;
+  defaultCoverSheet: YoramBulletinCoverSheet;
 }
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -46,66 +52,66 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-async function sliceHorizontalSpread(
-  page: RenderedPage,
-  pageNumber: number
-): Promise<DisplaySlide[]> {
-  // 가로 비율이 1.15배 초과인 펼침면만 좌·우 반쪽 분할 (세로 표지는 원본 유지)
-  if (page.width <= page.height * 1.15) {
-    return [
-      {
-        src: page.src,
-        label: `${pageNumber}면`,
-        isBlobUrl: false,
+async function cropHorizontalPanel(
+  img: HTMLImageElement,
+  sx: number,
+  sw: number
+): Promise<string> {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(sw));
+  canvas.height = Math.max(1, img.height);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas context unavailable");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, sx, 0, sw, img.height, 0, 0, canvas.width, canvas.height);
+
+  return new Promise<string>((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(URL.createObjectURL(blob));
+        else reject(new Error("Blob creation failed"));
       },
-    ];
-  }
+      "image/jpeg",
+      0.93
+    );
+  });
+}
 
+async function sliceSheetIntoPanels(
+  sheet: RenderedSheet,
+  panelCount: 2 | 3
+): Promise<string[] | null> {
   try {
-    const img = await loadImage(page.src);
-    const halfW = Math.floor(img.width / 2);
-    const h = img.height;
-
-    const makeHalf = async (sx: number): Promise<string> => {
-      const canvas = document.createElement("canvas");
-      canvas.width = halfW;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas context unavailable");
-      ctx.drawImage(img, sx, 0, halfW, h, 0, 0, halfW, h);
-      return await new Promise<string>((resolve, reject) => {
-        canvas.toBlob(
-          (blob) => {
-            if (blob) resolve(URL.createObjectURL(blob));
-            else reject(new Error("Blob creation failed"));
-          },
-          "image/jpeg",
-          0.92
-        );
-      });
-    };
-
-    const [leftUrl, rightUrl] = await Promise.all([
-      makeHalf(0),
-      makeHalf(halfW),
-    ]);
-
-    return [
-      { src: leftUrl, label: `${pageNumber}-좌`, isBlobUrl: true },
-      { src: rightUrl, label: `${pageNumber}-우`, isBlobUrl: true },
-    ];
+    const img = await loadImage(sheet.src);
+    const urls: string[] = [];
+    for (let i = 0; i < panelCount; i++) {
+      const sx = Math.floor((img.width * i) / panelCount);
+      const ex =
+        i === panelCount - 1
+          ? img.width
+          : Math.floor((img.width * (i + 1)) / panelCount);
+      urls.push(await cropHorizontalPanel(img, sx, ex - sx));
+    }
+    return urls;
   } catch {
-    // CORS 등으로 캔버스 분할이 불가할 때는 원본 안전 표시
-    return [{ src: page.src, label: `${pageNumber}면`, isBlobUrl: false }];
+    return null;
   }
 }
 
 export function BulletinCanvasViewer({
   source,
-  defaultSplitSpread,
+  defaultSplitMode,
+  defaultCoverSheet,
 }: BulletinCanvasViewerProps) {
-  const [splitSpread, setSplitSpread] = useState(defaultSplitSpread);
-  const [rawPages, setRawPages] = useState<RenderedPage[]>([]);
+  // 한 면씩 보기(true) vs 원본 펼침(false)
+  const [singlePageView, setSinglePageView] = useState(
+    defaultSplitMode !== "single"
+  );
+  const [coverSheet, setCoverSheet] =
+    useState<YoramBulletinCoverSheet>(defaultCoverSheet);
+
+  const [rawSheets, setRawSheets] = useState<RenderedSheet[]>([]);
   const [slides, setSlides] = useState<DisplaySlide[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -135,8 +141,9 @@ export function BulletinCanvasViewer({
   });
 
   useEffect(() => {
-    setSplitSpread(defaultSplitSpread);
-  }, [defaultSplitSpread]);
+    setSinglePageView(defaultSplitMode !== "single");
+    setCoverSheet(defaultCoverSheet);
+  }, [defaultSplitMode, defaultCoverSheet]);
 
   const sourceKey = useMemo(
     () =>
@@ -146,12 +153,12 @@ export function BulletinCanvasViewer({
     [source]
   );
 
-  // 1) 원본 페이지 로드 (PDF → pdfjs-dist 1페이지씩 캔버스 렌더 / 이미지 → 크기 측정)
+  // 1) 원본 시트 로드 (PDF는 3면 분할 시에도 선명하게 고해상도 렌더)
   useEffect(() => {
     let cancelled = false;
     const createdBlobUrls: string[] = [];
 
-    async function loadPages() {
+    async function loadSheets() {
       setLoading(true);
       setError("");
       setCurrentIdx(0);
@@ -160,18 +167,18 @@ export function BulletinCanvasViewer({
 
       try {
         if (source.kind === "images") {
-          const pages: RenderedPage[] = [];
+          const sheets: RenderedSheet[] = [];
           for (const url of source.urls) {
             try {
               const img = await loadImage(url);
-              pages.push({
+              sheets.push({
                 src: url,
                 width: img.naturalWidth || 1000,
                 height: img.naturalHeight || 1400,
                 isBlobUrl: false,
               });
             } catch {
-              pages.push({
+              sheets.push({
                 src: url,
                 width: 1000,
                 height: 1400,
@@ -179,11 +186,10 @@ export function BulletinCanvasViewer({
               });
             }
           }
-          if (!cancelled) setRawPages(pages);
+          if (!cancelled) setRawSheets(sheets);
           return;
         }
 
-        // PDF 모드 (pdfjs-dist 로컬 워커)
         const pdfjsLib = await import("pdfjs-dist");
         pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
@@ -192,14 +198,24 @@ export function BulletinCanvasViewer({
           withCredentials: false,
         });
         const pdf = await loadingTask.promise;
-        const pages: RenderedPage[] = [];
+        const sheets: RenderedSheet[] = [];
+
+        // 3면 분할 시 3등분 후에도 글씨가 선명하도록 충분한 가로 해상도 확보
+        const targetWidth =
+          defaultSplitMode === "fold3_booklet"
+            ? 2700
+            : defaultSplitMode === "split2"
+              ? 2100
+              : 1600;
 
         for (let i = 1; i <= pdf.numPages; i++) {
           if (cancelled) break;
           const page = await pdf.getPage(i);
           const baseViewport = page.getViewport({ scale: 1 });
-          // 스마트폰에서 확대해도 또렷한 고해상도(최대 가로 1800px 기준)
-          const targetScale = Math.min(2.4, Math.max(1.5, 1600 / baseViewport.width));
+          const targetScale = Math.min(
+            3.0,
+            Math.max(1.5, targetWidth / Math.max(1, baseViewport.width))
+          );
           const viewport = page.getViewport({ scale: targetScale });
 
           const canvas = document.createElement("canvas");
@@ -208,6 +224,8 @@ export function BulletinCanvasViewer({
           const ctx = canvas.getContext("2d");
           if (!ctx) continue;
 
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
           await page.render({ canvasContext: ctx, viewport }).promise;
 
           const blobUrl = await new Promise<string>((resolve, reject) => {
@@ -217,12 +235,12 @@ export function BulletinCanvasViewer({
                 else reject(new Error("PDF 페이지 변환 실패"));
               },
               "image/jpeg",
-              0.92
+              0.93
             );
           });
 
           createdBlobUrls.push(blobUrl);
-          pages.push({
+          sheets.push({
             src: blobUrl,
             width: canvas.width,
             height: canvas.height,
@@ -230,61 +248,163 @@ export function BulletinCanvasViewer({
           });
         }
 
-        if (!cancelled) {
-          setRawPages(pages);
-        }
+        if (!cancelled) setRawSheets(sheets);
       } catch {
         if (!cancelled) {
           setError(
             "주보 파일을 화면에 표시하지 못했습니다. 잠시 후 다시 시도해 주세요."
           );
-          setRawPages([]);
+          setRawSheets([]);
         }
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
 
-    void loadPages();
+    void loadSheets();
 
     return () => {
       cancelled = true;
       createdBlobUrls.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [source, sourceKey]);
+  }, [source, sourceKey, defaultSplitMode]);
 
-  // 2) 반쪽 분할 토글에 따라 표시 슬라이드 생성
+  // 가로 펼침 시트 감지 (직접 업로드에서 이미 세로 6장으로 분할된 경우와 원본 2장 구분)
+  const wideSheetCount = useMemo(
+    () => rawSheets.filter((s) => s.width > s.height * 1.18).length,
+    [rawSheets]
+  );
+
+  // 2장 가로 3면 접지 주보 여부 (겉지·속지 전환 버튼 표시 기준)
+  const isTwoSheetFold3 =
+    defaultSplitMode === "fold3_booklet" &&
+    rawSheets.length === 2 &&
+    wideSheetCount === 2;
+
+  // 사용자가 [한 면씩 보기 | 원본 펼침] 전환할 수 있는지 여부
+  const canToggleSplit = wideSheetCount > 0;
+
+  // 2) 선택된 보기 방식 + coverSheet에 맞춰 슬라이드 조립
   useEffect(() => {
     let cancelled = false;
     const splitBlobUrls: string[] = [];
 
     async function buildSlides() {
-      if (rawPages.length === 0) {
+      if (rawSheets.length === 0) {
         setSlides([]);
         return;
       }
 
-      if (!splitSpread) {
-        setSlides(
-          rawPages.map((p, idx) => ({
-            src: p.src,
-            label: `${idx + 1}면`,
-            isBlobUrl: false,
-          }))
-        );
-        setCurrentIdx(0);
-        setScale(1);
-        setOffset({ x: 0, y: 0 });
+      // 원본 펼침 모드이거나 분할할 가로 시트가 없는 경우(이미 분할된 세로 6쪽 등)
+      if (!singlePageView || wideSheetCount === 0) {
+        const list = rawSheets.map((s, idx) => ({
+          src: s.src,
+          label:
+            !singlePageView && wideSheetCount > 0
+              ? `원본 ${idx + 1}장`
+              : idx === 0 && defaultSplitMode === "fold3_booklet"
+                ? "1쪽 (표지)"
+                : `${idx + 1}쪽`,
+          isBlobUrl: false,
+        }));
+        if (!cancelled) {
+          setSlides(list);
+          setCurrentIdx(0);
+          setScale(1);
+          setOffset({ x: 0, y: 0 });
+        }
         return;
       }
 
-      const nextSlides: DisplaySlide[] = [];
-      for (let i = 0; i < rawPages.length; i++) {
-        const sliced = await sliceHorizontalSpread(rawPages[i], i + 1);
-        for (const s of sliced) {
-          if (s.isBlobUrl) splitBlobUrls.push(s.src);
-          nextSlides.push(s);
+      // 실제 적용할 분할 모드 (single 설정에서도 사용자가 [한 면씩 보기]를 누르면 2분할)
+      const effectiveMode: "split2" | "fold3_booklet" =
+        defaultSplitMode === "fold3_booklet" ? "fold3_booklet" : "split2";
+
+      if (effectiveMode === "fold3_booklet") {
+        // 3면 접지 2장(겉지 + 속지) → 실제 책자 읽기 순서 6쪽 완벽 재정렬
+        if (rawSheets.length === 2 && wideSheetCount === 2) {
+          const [panelsA, panelsB] = await Promise.all([
+            sliceSheetIntoPanels(rawSheets[0], 3),
+            sliceSheetIntoPanels(rawSheets[1], 3),
+          ]);
+
+          if (panelsA && panelsB) {
+            splitBlobUrls.push(...panelsA, ...panelsB);
+            const cover = coverSheet === 2 ? panelsB : panelsA;
+            const inner = coverSheet === 2 ? panelsA : panelsB;
+
+            // 1쪽(표지): 겉지 우측 → 2~4쪽: 속지 좌·중·우 → 5~6쪽: 겉지 좌·중
+            const ordered: DisplaySlide[] = [
+              { src: cover[2], label: "1쪽 · 표지", isBlobUrl: true },
+              { src: inner[0], label: "2쪽", isBlobUrl: true },
+              { src: inner[1], label: "3쪽", isBlobUrl: true },
+              { src: inner[2], label: "4쪽", isBlobUrl: true },
+              { src: cover[0], label: "5쪽", isBlobUrl: true },
+              { src: cover[1], label: "6쪽", isBlobUrl: true },
+            ];
+
+            if (!cancelled) {
+              setSlides(ordered);
+              setCurrentIdx(0);
+              setScale(1);
+              setOffset({ x: 0, y: 0 });
+            }
+            return;
+          }
         }
+
+        // 1장 또는 3장 이상인 경우: 가로 시트마다 좌·중·우 3분할
+        const nextSlides: DisplaySlide[] = [];
+        for (let i = 0; i < rawSheets.length; i++) {
+          const sheet = rawSheets[i];
+          if (sheet.width > sheet.height * 1.18) {
+            const panels = await sliceSheetIntoPanels(sheet, 3);
+            if (panels) {
+              splitBlobUrls.push(...panels);
+              nextSlides.push(
+                { src: panels[0], label: `${nextSlides.length + 1}쪽`, isBlobUrl: true },
+                { src: panels[1], label: `${nextSlides.length + 2}쪽`, isBlobUrl: true },
+                { src: panels[2], label: `${nextSlides.length + 3}쪽`, isBlobUrl: true }
+              );
+              continue;
+            }
+          }
+          nextSlides.push({
+            src: sheet.src,
+            label: `${nextSlides.length + 1}쪽`,
+            isBlobUrl: false,
+          });
+        }
+
+        if (!cancelled) {
+          setSlides(nextSlides);
+          setCurrentIdx(0);
+          setScale(1);
+          setOffset({ x: 0, y: 0 });
+        }
+        return;
+      }
+
+      // 2면 반쪽 분할 (좌 → 우)
+      const nextSlides: DisplaySlide[] = [];
+      for (let i = 0; i < rawSheets.length; i++) {
+        const sheet = rawSheets[i];
+        if (sheet.width > sheet.height * 1.15) {
+          const halves = await sliceSheetIntoPanels(sheet, 2);
+          if (halves) {
+            splitBlobUrls.push(...halves);
+            nextSlides.push(
+              { src: halves[0], label: `${i + 1}-좌`, isBlobUrl: true },
+              { src: halves[1], label: `${i + 1}-우`, isBlobUrl: true }
+            );
+            continue;
+          }
+        }
+        nextSlides.push({
+          src: sheet.src,
+          label: `${i + 1}쪽`,
+          isBlobUrl: false,
+        });
       }
 
       if (!cancelled) {
@@ -301,7 +421,7 @@ export function BulletinCanvasViewer({
       cancelled = true;
       splitBlobUrls.forEach((u) => URL.revokeObjectURL(u));
     };
-  }, [rawPages, splitSpread]);
+  }, [rawSheets, singlePageView, defaultSplitMode, coverSheet, wideSheetCount]);
 
   const totalSlides = slides.length;
   const activeSlide = slides[currentIdx] ?? null;
@@ -329,7 +449,6 @@ export function BulletinCanvasViewer({
     });
   };
 
-  // 터치 제스처: 두 손가락 핀치줌 + 확대 시 드래그 + 기본 배율 시 좌우 스와이프 + 더블탭 줌
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     const state = touchStateRef.current;
 
@@ -345,12 +464,8 @@ export function BulletinCanvasViewer({
     if (e.touches.length === 1) {
       const now = Date.now();
       if (now - state.lastTap < 280) {
-        // 더블 탭 확대/원복
-        if (scale > 1.1) {
-          resetZoom();
-        } else {
-          setScale(2);
-        }
+        if (scale > 1.1) resetZoom();
+        else setScale(2);
         state.lastTap = 0;
         state.mode = "none";
         return;
@@ -388,7 +503,10 @@ export function BulletinCanvasViewer({
       const maxShift = (scale - 1) * 180;
       setOffset({
         x: Math.max(-maxShift, Math.min(maxShift, state.origX + dx)),
-        y: Math.max(-maxShift * 1.4, Math.min(maxShift * 1.4, state.origY + dy)),
+        y: Math.max(
+          -maxShift * 1.4,
+          Math.min(maxShift * 1.4, state.origY + dy)
+        ),
       });
     }
   };
@@ -408,85 +526,112 @@ export function BulletinCanvasViewer({
 
   return (
     <div className="space-y-3">
-      {/* 상단 뷰어 툴바: [원본 | 반쪽 분할] 토글 + 확대 컨트롤 */}
-      <Card slim className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200/80"
-          role="group"
-          aria-label="주보 보기 방식"
-        >
-          <button
-            type="button"
-            onClick={() => setSplitSpread(false)}
-            className={[
-              "h-7 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer",
-              !splitSpread
-                ? "bg-white text-teal-800 shadow-2xs"
-                : "text-slate-600 hover:text-slate-800",
-            ].join(" ")}
-          >
-            <Square className="w-3 h-3" />
-            <span>원본</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSplitSpread(true)}
-            className={[
-              "h-7 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer",
-              splitSpread
-                ? "bg-white text-teal-800 shadow-2xs"
-                : "text-slate-600 hover:text-slate-800",
-            ].join(" ")}
-          >
-            <Columns2 className="w-3 h-3" />
-            <span>반쪽 분할</span>
-          </button>
-        </div>
+      {/* 상단 뷰어 툴바: [한 면씩 보기 | 원본 펼침] + [겉지·속지 전환] + 확대 컨트롤 */}
+      <Card slim className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {canToggleSplit ? (
+            <div
+              className="inline-flex rounded-xl bg-violet-50/90 p-0.5 border border-violet-200/70"
+              role="group"
+              aria-label="주보 보기 방식"
+            >
+              <button
+                type="button"
+                onClick={() => setSinglePageView(true)}
+                className={[
+                  "min-h-8 px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer",
+                  singlePageView
+                    ? "bg-white text-violet-800 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900",
+                ].join(" ")}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>한 면씩 보기</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSinglePageView(false)}
+                className={[
+                  "min-h-8 px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer",
+                  !singlePageView
+                    ? "bg-white text-violet-800 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900",
+                ].join(" ")}
+              >
+                <Columns2 className="w-3.5 h-3.5" />
+                <span>원본 펼침</span>
+              </button>
+            </div>
+          ) : (
+            <span className="text-xs font-bold text-violet-800 inline-flex items-center gap-1">
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>한 면씩 보기</span>
+            </span>
+          )}
 
-        <div className="flex items-center gap-1">
-          <Button
-            variant="outline"
-            size="compact"
-            onClick={() => adjustZoom(-0.35)}
-            disabled={scale <= 1}
-            aria-label="축소"
-            className="px-2"
-          >
-            <ZoomOut className="w-3.5 h-3.5" />
-          </Button>
-          <span className="text-xs font-semibold text-slate-700 tabular-nums w-11 text-center">
-            {Math.round(scale * 100)}%
-          </span>
-          <Button
-            variant="outline"
-            size="compact"
-            onClick={() => adjustZoom(0.35)}
-            disabled={scale >= 3.2}
-            aria-label="확대"
-            className="px-2"
-          >
-            <ZoomIn className="w-3.5 h-3.5" />
-          </Button>
-          {scale > 1.02 && (
+          <div className="flex items-center gap-1">
             <Button
-              variant="ghost"
+              variant="outline"
               size="compact"
-              onClick={resetZoom}
-              aria-label="배율 초기화"
+              onClick={() => adjustZoom(-0.35)}
+              disabled={scale <= 1}
+              aria-label="축소"
               className="px-2"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <ZoomOut className="w-4 h-4" />
             </Button>
-          )}
+            <span className="text-xs font-bold text-slate-700 tabular-nums min-w-[3rem] text-center">
+              {Math.round(scale * 100)}%
+            </span>
+            <Button
+              variant="outline"
+              size="compact"
+              onClick={() => adjustZoom(0.35)}
+              disabled={scale >= 3.2}
+              aria-label="확대"
+              className="px-2"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </Button>
+            {scale > 1.02 && (
+              <Button
+                variant="ghost"
+                size="compact"
+                onClick={resetZoom}
+                aria-label="배율 초기화"
+                className="px-2"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </Button>
+            )}
+          </div>
         </div>
+
+        {/* 3면 2장 주보일 때 원클릭 겉지·속지 전환 */}
+        {isTwoSheetFold3 && singlePageView && (
+          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-amber-100/80">
+            <span className="text-xs text-slate-600">
+              3면 접지 책자순 ({coverSheet === 1 ? "1장째 겉지" : "2장째 겉지"})
+            </span>
+            <Button
+              variant="secondary"
+              tone="lavender"
+              size="compact"
+              onClick={() => setCoverSheet((prev) => (prev === 1 ? 2 : 1))}
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <span>겉지·속지 전환</span>
+            </Button>
+          </div>
+        )}
       </Card>
 
       {/* 주보 캔버스 / 이미지 뷰포트 */}
-      <Card noPadding className="overflow-hidden bg-slate-100/80">
+      <Card noPadding className="overflow-hidden bg-violet-50/40 border-violet-200/60">
         {loading ? (
           <div className="h-[58dvh] flex flex-col items-center justify-center gap-2.5 text-slate-500">
-            <Loader2 className="w-7 h-7 animate-spin text-teal-700" />
-            <p className="text-xs font-medium">주보 페이지를 불러오는 중입니다…</p>
+            <Loader2 className="w-7 h-7 animate-spin text-violet-600" />
+            <p className="text-xs font-medium">주보 페이지를 준비하는 중입니다…</p>
           </div>
         ) : error ? (
           <div className="py-16 px-5 text-center space-y-2">
@@ -498,7 +643,7 @@ export function BulletinCanvasViewer({
           </div>
         ) : (
           <div
-            className="relative w-full min-h-[54dvh] max-h-[68dvh] overflow-hidden flex items-center justify-center bg-slate-100 select-none"
+            className="relative w-full min-h-[54dvh] max-h-[68dvh] overflow-hidden flex items-center justify-center bg-white select-none"
             style={{ touchAction: scale > 1.05 ? "none" : "pan-y" }}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
@@ -515,9 +660,9 @@ export function BulletinCanvasViewer({
               }}
             />
 
-            <span className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-full bg-slate-900/70 text-white px-2.5 py-1 text-[11px] font-medium tabular-nums inline-flex items-center gap-1">
+            <span className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-full bg-slate-900/75 text-white px-2.5 py-1 text-xs font-medium tabular-nums inline-flex items-center gap-1">
               <Maximize2 className="w-3 h-3" />
-              <span>두 손가락 확대 · {activeSlide.label}</span>
+              <span>{activeSlide.label}</span>
             </span>
           </div>
         )}
@@ -527,26 +672,28 @@ export function BulletinCanvasViewer({
       {totalSlides > 0 && (
         <div className="flex items-center justify-between gap-2">
           <Button
-            variant="outline"
+            variant="secondary"
+            tone="lavender"
             size="secondary"
             onClick={goPrev}
             disabled={currentIdx <= 0}
             className="flex-1"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span>이전 페이지</span>
+            <span>이전</span>
           </Button>
-          <div className="px-3 text-xs font-bold text-slate-700 tabular-nums whitespace-nowrap">
+          <div className="px-3 text-sm font-extrabold text-violet-900 tabular-nums whitespace-nowrap">
             {currentIdx + 1} / {totalSlides}
           </div>
           <Button
-            variant="outline"
+            variant="secondary"
+            tone="lavender"
             size="secondary"
             onClick={goNext}
             disabled={currentIdx >= totalSlides - 1}
             className="flex-1"
           >
-            <span>다음 페이지</span>
+            <span>다음</span>
             <ChevronRight className="w-4 h-4" />
           </Button>
         </div>

@@ -8,7 +8,6 @@ import { formatPhoneAuto } from "@/lib/yoram-auth";
 import type { YoramSubmitProfileRequestResponse } from "@/lib/types";
 import { useYoramAuth } from "./YoramAuthContext";
 
-/** 브라우저에서 프로필 사진을 300px 이하 웹용 JPEG Data URL로 자동 압축 */
 async function compressProfilePhoto(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -32,8 +31,7 @@ async function compressProfilePhoto(file: File): Promise<string> {
       ctx.fillRect(0, 0, w, h);
       ctx.drawImage(img, 0, 0, w, h);
 
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
-      resolve(dataUrl);
+      resolve(canvas.toDataURL("image/jpeg", 0.82));
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -102,7 +100,9 @@ export function ProfileRequestSheet({
       return;
     }
     if (!phone.trim() && !photoDataUrl && !note.trim()) {
-      setError("변경할 휴대폰 번호, 사진 또는 메모 중 하나 이상을 입력해 주세요.");
+      setError(
+        "변경할 휴대폰 번호, 사진 또는 메모 중 하나 이상을 입력해 주세요."
+      );
       return;
     }
 
@@ -165,7 +165,7 @@ export function ProfileRequestSheet({
 
       {done ? (
         <div className="py-6 text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 mx-auto flex items-center justify-center">
+          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center">
             <CheckCircle2 className="w-6 h-6" />
           </div>
           <div className="space-y-1">
@@ -180,6 +180,7 @@ export function ProfileRequestSheet({
           </div>
           <Button
             variant="primary"
+            tone="lavender"
             size="primary"
             fullWidth
             onClick={handleClose}
@@ -189,13 +190,12 @@ export function ProfileRequestSheet({
         </div>
       ) : (
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-          {/* 새 프로필 사진 */}
           <div className="space-y-2">
-            <span className="block text-xs font-semibold text-slate-700">
+            <span className="block text-xs font-bold text-slate-700">
               새 프로필 사진 (선택 · 300px 자동 최적화)
             </span>
             <div className="flex items-center gap-3">
-              <div className="w-16 h-20 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
+              <div className="w-16 h-20 rounded-xl border border-amber-200/70 bg-white overflow-hidden flex items-center justify-center shrink-0">
                 {photoDataUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -210,14 +210,15 @@ export function ProfileRequestSheet({
               <div className="flex-1 space-y-1.5">
                 <Button
                   variant="secondary"
+                  tone="lavender"
                   size="secondary"
                   onClick={() => fileRef.current?.click()}
                   disabled={compressing}
                 >
                   {compressing ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <Camera className="w-3.5 h-3.5" />
+                    <Camera className="w-4 h-4" />
                   )}
                   <span>{photoDataUrl ? "사진 다시 선택" : "사진 고르기"}</span>
                 </Button>
@@ -232,18 +233,17 @@ export function ProfileRequestSheet({
                     <span>사진 취소</span>
                   </Button>
                 )}
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   얼굴이 잘 나온 3:4 세로 사진을 권장합니다.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* 새 휴대폰 번호 */}
           <div className="space-y-1">
             <label
               htmlFor="profile-req-phone"
-              className="block text-xs font-semibold text-slate-700"
+              className="block text-xs font-bold text-slate-700"
             >
               변경된 휴대폰 번호 (선택)
             </label>
@@ -254,15 +254,14 @@ export function ProfileRequestSheet({
               value={phone}
               onChange={(e) => setPhone(formatPhoneAuto(e.target.value))}
               placeholder="010-0000-0000"
-              className="w-full h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 tabular-nums focus:outline-none focus:border-teal-600"
+              className="w-full min-h-11 rounded-xl border border-amber-200/80 bg-white px-3.5 py-2 text-sm text-slate-900 tabular-nums focus:outline-none focus:border-violet-500"
             />
           </div>
 
-          {/* 메모 */}
           <div className="space-y-1">
             <label
               htmlFor="profile-req-note"
-              className="block text-xs font-semibold text-slate-700"
+              className="block text-xs font-bold text-slate-700"
             >
               전달 메모 (선택)
             </label>
@@ -273,7 +272,7 @@ export function ProfileRequestSheet({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="예) 번호가 바뀌었습니다. / 새 사진으로 교체 부탁드립니다."
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-600 resize-none"
+              className="w-full rounded-xl border border-amber-200/80 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-violet-500 resize-none"
             />
           </div>
 
@@ -283,13 +282,14 @@ export function ProfileRequestSheet({
             </div>
           )}
 
-          <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 text-[11px] text-slate-500 leading-relaxed">
+          <div className="rounded-xl bg-amber-50/70 border border-amber-200/60 px-3 py-2 text-xs text-slate-600 leading-relaxed">
             제출하신 정보는 관리자 승인 후 요람에 안전하게 반영됩니다.
           </div>
 
           <Button
             type="submit"
             variant="primary"
+            tone="lavender"
             size="primary"
             fullWidth
             disabled={submitting || compressing}

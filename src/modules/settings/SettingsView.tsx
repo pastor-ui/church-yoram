@@ -11,6 +11,7 @@ import {
   Smartphone,
   Type,
   UserCircle,
+  Users,
 } from "lucide-react";
 import {
   AppShell,
@@ -83,11 +84,11 @@ export function SettingsView({
   return (
     <AppShell title="내정보 · 앱 설정" backHref="/">
       <div className="space-y-4">
-        {/* 1. 교인 인증 상태 영역 */}
-        <Card className="bg-gradient-to-br from-teal-50/70 via-white to-white border-teal-200/70 space-y-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
+        {/* 1. 교인 인증 상태 영역 (이름 + 직분 + 소속 소그룹 친절 표시) */}
+        <Card pastel="cream" className="space-y-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-500 text-white flex items-center justify-center shrink-0 shadow-xs">
                 {isAuthenticated ? (
                   <ShieldCheck className="w-5 h-5" />
                 ) : (
@@ -95,24 +96,41 @@ export function SettingsView({
                 )}
               </span>
               <div className="min-w-0">
-                <h2 className="text-sm font-bold text-slate-900 truncate">
+                <h2 className="text-lg font-extrabold text-slate-900 truncate">
                   {isAuthenticated && member
-                    ? `${member.name}${member.position ? ` ${member.position}` : ""}`
+                    ? member.name
                     : `${churchName} 성도`}
                 </h2>
-                <p className="text-xs text-slate-500 truncate">
-                  {isAuthenticated && member
-                    ? member.group_name
-                      ? `${groupLabel}: ${member.group_name}`
-                      : "교인 인증 완료"
-                    : "공개 모드 이용 중"}
-                </p>
+                {isAuthenticated && member ? (
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                    {member.position && (
+                      <Badge tone="lavender">{member.position}</Badge>
+                    )}
+                    {member.group_name ? (
+                      <Badge tone="mint">
+                        <Users className="w-3 h-3" />
+                        <span>
+                          {groupLabel}: {member.group_name}
+                        </span>
+                      </Badge>
+                    ) : (
+                      <span className="text-xs text-slate-600">
+                        교인 인증 완료
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    공개 모드 이용 중
+                  </p>
+                )}
               </div>
             </div>
+
             {isAuthenticated ? (
-              <Badge tone="teal">인증됨</Badge>
+              <Badge tone="mint">인증됨</Badge>
             ) : (
-              <Badge tone="slate">
+              <Badge tone="whiteSoft">
                 <Lock className="w-3 h-3" />
                 <span>미인증</span>
               </Badge>
@@ -120,9 +138,10 @@ export function SettingsView({
           </div>
 
           {isAuthenticated ? (
-            <div className="space-y-2">
+            <div className="space-y-2 pt-1">
               <Button
                 variant="primary"
+                tone="lavender"
                 size="primary"
                 fullWidth
                 onClick={() => setProfileSheetOpen(true)}
@@ -136,19 +155,20 @@ export function SettingsView({
                 fullWidth
                 onClick={() => setLogoutConfirmOpen(true)}
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-4 h-4" />
                 <span>교인 인증 해제</span>
               </Button>
             </div>
           ) : (
             <div className="space-y-3">
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 leading-relaxed break-keep">
                 이름 · 휴대폰 번호 · 생년월일 6자리로 한 번만 인증하시면 교인
                 요람, 이번 달 생일, 성경읽기 기록 저장, 실시간 기도요청을 모두
                 이용하실 수 있습니다.
               </p>
               <Button
                 variant="primary"
+                tone="lavender"
                 size="primary"
                 fullWidth
                 onClick={() => setAuthSheetOpen(true)}
@@ -160,17 +180,17 @@ export function SettingsView({
           )}
         </Card>
 
-        {/* 2. 2단 글자 크기 전역 모드 */}
+        {/* 2. 1단계 상향된 2단 글자 크기 전역 모드 */}
         <Card className="space-y-3">
-          <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
-              <Type className="w-4 h-4" />
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-xl bg-amber-50 text-orange-500 flex items-center justify-center shrink-0">
+              <Type className="w-5 h-5" />
             </span>
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-base font-bold text-slate-900">
                 글자 크기 설정
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
                 모든 페이지에 즉시 반영되고 자동 저장됩니다
               </p>
             </div>
@@ -179,6 +199,7 @@ export function SettingsView({
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant={mode === "normal" ? "primary" : "outline"}
+              tone="sunshine"
               size="primary"
               fullWidth
               onClick={() => setMode("normal")}
@@ -189,17 +210,18 @@ export function SettingsView({
             </Button>
             <Button
               variant={mode === "large" ? "primary" : "outline"}
+              tone="sunshine"
               size="primary"
               fullWidth
               onClick={() => setMode("large")}
               aria-pressed={mode === "large"}
             >
               {mode === "large" && <Check className="w-4 h-4" />}
-              <span>큰 글씨</span>
+              <span>더 큰 글씨</span>
             </Button>
           </div>
 
-          <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs text-slate-600 leading-relaxed">
+          <div className="rounded-xl bg-amber-50/60 border border-amber-200/60 px-3.5 py-2.5 text-sm text-slate-700 leading-relaxed break-keep">
             미리보기: &ldquo;주의 말씀은 내 발에 등이요 내 길에 빛이니이다&rdquo;
             (시편 119:105)
           </div>
@@ -207,15 +229,15 @@ export function SettingsView({
 
         {/* 3. 스마트폰 홈 화면 앱 설치 안내 (갤럭시 / 아이폰) */}
         <Card className="space-y-3">
-          <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
-              <Smartphone className="w-4 h-4" />
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+              <Smartphone className="w-5 h-5" />
             </span>
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-base font-bold text-slate-900">
                 홈 화면에 앱처럼 설치하기
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
                 바탕화면 아이콘으로 주보와 요람을 한 번에 열어요
               </p>
             </div>
@@ -224,6 +246,7 @@ export function SettingsView({
           {deferredPrompt && (
             <Button
               variant="primary"
+              tone="sky"
               size="primary"
               fullWidth
               onClick={() => void handleInstallApp()}
@@ -234,20 +257,20 @@ export function SettingsView({
           )}
 
           {installedMsg && (
-            <div className="rounded-xl bg-teal-50 border border-teal-200/70 px-3 py-2 text-xs font-medium text-teal-800">
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200/70 px-3 py-2 text-xs font-medium text-emerald-800">
               {installedMsg}
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-amber-50/90 p-1">
             <button
               type="button"
               onClick={() => setGuideTab("android")}
               className={[
-                "h-8 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap",
+                "min-h-9 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap",
                 guideTab === "android"
-                  ? "bg-white text-teal-800 shadow-2xs"
-                  : "text-slate-600 hover:text-slate-800",
+                  ? "bg-white text-slate-900 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900",
               ].join(" ")}
             >
               갤럭시 (안드로이드)
@@ -256,10 +279,10 @@ export function SettingsView({
               type="button"
               onClick={() => setGuideTab("ios")}
               className={[
-                "h-8 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap",
+                "min-h-9 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap",
                 guideTab === "ios"
-                  ? "bg-white text-teal-800 shadow-2xs"
-                  : "text-slate-600 hover:text-slate-800",
+                  ? "bg-white text-slate-900 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900",
               ].join(" ")}
             >
               아이폰 (Safari)
@@ -267,7 +290,7 @@ export function SettingsView({
           </div>
 
           {guideTab === "android" ? (
-            <ol className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 list-decimal pl-7 space-y-1.5 text-xs text-slate-700 leading-relaxed">
+            <ol className="rounded-xl bg-[#FFFDF7] border border-amber-100 p-3.5 list-decimal pl-7 space-y-1.5 text-xs text-slate-700 leading-relaxed break-keep">
               <li>
                 <strong>크롬(Chrome)</strong> 또는{" "}
                 <strong>삼성 인터넷</strong> 브라우저에서 이 페이지를 열어
@@ -283,7 +306,7 @@ export function SettingsView({
               </li>
             </ol>
           ) : (
-            <ol className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 list-decimal pl-7 space-y-1.5 text-xs text-slate-700 leading-relaxed">
+            <ol className="rounded-xl bg-[#FFFDF7] border border-amber-100 p-3.5 list-decimal pl-7 space-y-1.5 text-xs text-slate-700 leading-relaxed break-keep">
               <li>
                 아이폰 기본 브라우저인 <strong>Safari(사파리)</strong>에서 이
                 페이지를 열어 주세요.
@@ -300,9 +323,8 @@ export function SettingsView({
           )}
         </Card>
 
-        {/* 앱 상태 표시 */}
         <div className="text-center pt-1 pb-2">
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs text-slate-400">
             {churchName} 모바일 요람 ·{" "}
             {isFallback ? "미리보기 모드 (DB 연결 대기)" : "실시간 연동 중"}
           </p>

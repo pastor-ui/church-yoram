@@ -1,12 +1,11 @@
 /**
- * Supabase yoram_addon.sql 100% 일치 스키마 타입 정의
- * - 공개 뷰: yoram_public_settings
- * - 공개 테이블: yoram_cards, yoram_bulletins
- * - 3단계 보안 RPC 8종 시그니처 타입 포함
+ * Supabase yoram_addon.sql 및 church-admin 최신 메타 구조 100% 일치 타입 정의
  */
 
 export type YoramYoutubeLayout = "auto" | "row" | "grid2";
 export type YoramBulletinSource = "google_drive" | "direct_upload";
+export type YoramBulletinSplitMode = "single" | "split2" | "fold3_booklet";
+export type YoramBulletinCoverSheet = 1 | 2;
 export type YoramCardSection =
   | "hero"
   | "primary"
@@ -15,6 +14,11 @@ export type YoramCardSection =
   | "footer";
 export type YoramCardVisibility = "public" | "member" | "leader";
 export type YoramPrayerTarget = "pastor_only" | "pastor_and_leader";
+
+export interface YoramBulletinSplitConfig {
+  splitMode: YoramBulletinSplitMode;
+  coverSheet: YoramBulletinCoverSheet;
+}
 
 export interface YoramYoutubeChannel {
   id: string;
@@ -26,7 +30,7 @@ export interface YoramYoutubeChannel {
   sort_order: number;
 }
 
-/** public.yoram_public_settings 뷰 컬럼과 1:1 일치 */
+/** public.yoram_public_settings 뷰 컬럼 + bulletin 분할 메타 통합 타입 */
 export interface YoramPublicSettings {
   id: number;
   enabled: boolean;
@@ -37,6 +41,8 @@ export interface YoramPublicSettings {
   bulletin_source: YoramBulletinSource;
   bulletin_drive_folder_id: string;
   bulletin_split_spread: boolean;
+  bulletin_split_mode: YoramBulletinSplitMode;
+  bulletin_cover_sheet: YoramBulletinCoverSheet;
   bulletin_keep_weeks: number;
   bible_reading_url_template: string;
   bible_audio_url: string;
@@ -84,7 +90,7 @@ export interface YoramBootstrapData {
 }
 
 // =====================================================================
-// 3단계 교인 인증 보안 RPC 8종 시그니처 타입 (yoram_addon.sql 5절 일치)
+// 교인 인증 보안 RPC 8종 시그니처 타입
 // =====================================================================
 
 export interface YoramSessionMember {
@@ -95,7 +101,6 @@ export interface YoramSessionMember {
   group_name: string;
 }
 
-/** 1) yoram_verify_member(p_name, p_phone, p_birth6) */
 export interface YoramVerifyMemberResponse {
   ok: boolean;
   token?: string;
@@ -103,13 +108,11 @@ export interface YoramVerifyMemberResponse {
   message?: string;
 }
 
-/** 2) yoram_validate_session(p_token) */
 export interface YoramValidateSessionResponse {
   ok: boolean;
   member?: YoramSessionMember;
 }
 
-/** 3) yoram_get_directory(p_token) */
 export interface YoramDirectoryRow {
   id: string;
   name: string;
@@ -124,7 +127,6 @@ export interface YoramDirectoryRow {
   birth_mmdd: string | null;
 }
 
-/** 4) yoram_get_birthdays(p_token, p_month) */
 export interface YoramBirthdayRow {
   id: string;
   name: string;
@@ -133,27 +135,23 @@ export interface YoramBirthdayRow {
   birth_day: number;
 }
 
-/** 5) yoram_get_bible_progress(p_token) */
 export interface YoramBibleProgressRow {
   chapter_key: string;
   checked_at: string;
 }
 
-/** 6) yoram_toggle_bible_chapters(p_token, p_chapter_keys, p_checked) */
 export interface YoramToggleBibleResponse {
   ok: boolean;
   total_checked?: number;
   message?: string;
 }
 
-/** 7) yoram_submit_prayer(p_token, p_target, p_content) */
 export interface YoramSubmitPrayerResponse {
   ok: boolean;
   id?: string;
   message?: string;
 }
 
-/** 8) yoram_submit_profile_request(p_token, p_phone, p_photo_url, p_note) */
 export interface YoramSubmitProfileRequestResponse {
   ok: boolean;
   id?: string;
@@ -175,6 +173,8 @@ export const DEFAULT_YORAM_PUBLIC_SETTINGS: YoramPublicSettings = {
   bulletin_source: "google_drive",
   bulletin_drive_folder_id: "",
   bulletin_split_spread: false,
+  bulletin_split_mode: "single",
+  bulletin_cover_sheet: 1,
   bulletin_keep_weeks: 5,
   bible_reading_url_template: DEFAULT_BIBLE_READING_URL_TEMPLATE,
   bible_audio_url: DEFAULT_BIBLE_AUDIO_URL,
@@ -257,7 +257,7 @@ export const DEFAULT_YORAM_CARDS: YoramCard[] = [
     icon: "file-text",
     section: "media",
     visibility: "public",
-    link_url: "",
+    link_url: '{"splitMode":"single","coverSheet":1}',
     enabled: true,
     sort_order: 50,
   },
@@ -322,6 +322,39 @@ export const DEFAULT_YORAM_CARDS: YoramCard[] = [
     sort_order: 100,
   },
 ];
+
+/**
+ * 주보 상세 분할 설정(splitMode · coverSheet)을 yoram_cards('bulletin').link_url JSON에서 파싱
+ * (church-admin 무중단 저장 구조와 100% 동일)
+ */
+export function parseBulletinSplitConfig(
+  bulletinCard: Pick<YoramCard, "link_url"> | null | undefined,
+  legacySplitSpread: boolean
+): YoramBulletinSplitConfig {
+  const raw = (bulletinCard?.link_url ?? "").trim();
+  if (raw.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(raw) as Partial<YoramBulletinSplitConfig>;
+      const splitMode: YoramBulletinSplitMode =
+        parsed.splitMode === "single" ||
+        parsed.splitMode === "split2" ||
+        parsed.splitMode === "fold3_booklet"
+          ? parsed.splitMode
+          : legacySplitSpread
+            ? "split2"
+            : "single";
+      const coverSheet: YoramBulletinCoverSheet =
+        parsed.coverSheet === 2 ? 2 : 1;
+      return { splitMode, coverSheet };
+    } catch {
+      // ignore invalid json and fallback
+    }
+  }
+  return {
+    splitMode: legacySplitSpread ? "split2" : "single",
+    coverSheet: 1,
+  };
+}
 
 /** 구글 드라이브 공유 링크 또는 폴더 ID에서 순수 폴더 ID 추출 */
 export function extractGoogleDriveFolderId(raw: string): string {

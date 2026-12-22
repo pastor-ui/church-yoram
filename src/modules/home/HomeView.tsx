@@ -7,7 +7,6 @@ import {
   ExternalLink,
   Globe,
   Landmark,
-  Megaphone,
   Settings,
 } from "lucide-react";
 import {
@@ -15,7 +14,9 @@ import {
   Badge,
   BottomSheet,
   Card,
+  CUSTOM_CARD_PASTEL_CYCLE,
   IconRenderer,
+  PASTEL_CARD_CLASSES,
 } from "@/design-system";
 import {
   BUILTIN_CARD_KEYS,
@@ -27,6 +28,7 @@ import { VerseHeroCard } from "@/modules/verse-card";
 import { YoutubeChannelsCard } from "@/modules/media";
 import { OfferingInfoSheet } from "@/modules/offering-info";
 import { BirthdaysCompactCard } from "@/modules/directory";
+import { NoticeBanner } from "./NoticeBanner";
 
 export interface HomeViewProps {
   data: YoramBootstrapData;
@@ -46,15 +48,14 @@ export function HomeView({ data }: HomeViewProps) {
   const [offeringOpen, setOfferingOpen] = useState(false);
   const [homepageEmptyOpen, setHomepageEmptyOpen] = useState(false);
 
-  // 서비스 일시 중지 상태
   if (!settings.enabled) {
     return (
       <AppShell isHome churchName={churchName}>
-        <Card className="py-12 text-center space-y-2.5 mt-4">
-          <h1 className="text-base font-bold text-slate-900">
+        <Card pastel="cream" className="py-12 text-center space-y-2.5 mt-4">
+          <h1 className="text-lg font-bold text-slate-900">
             모바일 요람 서비스 준비 중입니다
           </h1>
-          <p className="text-xs text-slate-500 leading-relaxed">
+          <p className="text-sm text-slate-600 leading-relaxed">
             현재 교회 관리자가 요람 서비스를 잠시 정비하고 있습니다.
             <br />
             잠시 후 다시 방문해 주세요.
@@ -64,7 +65,6 @@ export function HomeView({ data }: HomeViewProps) {
     );
   }
 
-  // enabled=true 카드 맵 & 관리자 추가 커스텀 외부 링크 카드 분리
   const enabledCards = cards
     .filter((c) => c.enabled)
     .sort((a, b) => a.sort_order - b.sort_order);
@@ -102,18 +102,11 @@ export function HomeView({ data }: HomeViewProps) {
 
   return (
     <AppShell isHome churchName={churchName}>
-      <div className="space-y-3">
-        {/* 상단 1줄 주간 공지 띠배너 (설정 ON + 문구 있을 때만 표시) */}
-        {showNotice && (
-          <div className="rounded-2xl bg-teal-50 border border-teal-200/80 px-3.5 py-2.5 flex items-center gap-2 text-teal-900">
-            <Megaphone className="w-4 h-4 text-teal-700 shrink-0" />
-            <p className="text-xs font-semibold leading-snug line-clamp-1 flex-1 min-w-0">
-              {settings.notice_banner_text.trim()}
-            </p>
-          </div>
-        )}
+      <div className="space-y-3.5">
+        {/* 상단 1줄 주간 공지 띠배너 (느린 흐름 + 터치 펼침) */}
+        {showNotice && <NoticeBanner text={settings.notice_banner_text} />}
 
-        {/* 1단: 올 한해의 말씀 (히어로 카드) */}
+        {/* 1단: 올 한해의 말씀 (아침 햇살 레몬·살구 크림 대표 카드) */}
         {verseCard && (
           <VerseHeroCard
             title={verseCard.title}
@@ -121,30 +114,36 @@ export function HomeView({ data }: HomeViewProps) {
           />
         )}
 
-        {/* 2단: 교인 요람 / 성경읽기 체크 (2열 핵심 카드) */}
+        {/* 2단: 교인 요람(리프 민트) / 성경읽기 체크(스카이 블루) */}
         {row2Cards.length > 0 && (
           <div
             className={
-              row2Cards.length === 2 ? "grid grid-cols-2 gap-2.5" : "grid grid-cols-1"
+              row2Cards.length === 2
+                ? "grid grid-cols-2 gap-2.5"
+                : "grid grid-cols-1"
             }
           >
             {directoryCard && (
               <Link href="/directory" className="block min-w-0">
-                <Card interactive className="h-full flex flex-col justify-between gap-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 border border-teal-200/60 flex items-center justify-center shrink-0">
+                <Card
+                  pastel="mint"
+                  interactive
+                  className="h-full flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="w-10 h-10 rounded-xl bg-white text-emerald-600 shadow-2xs flex items-center justify-center shrink-0">
                       <IconRenderer
                         name={directoryCard.icon || "users"}
                         className="w-5 h-5"
                       />
                     </span>
-                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-emerald-600/70 shrink-0" />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-sm font-bold text-slate-900 leading-snug truncate">
+                    <h2 className="text-lg font-bold text-slate-900 leading-snug break-keep">
                       {directoryCard.title}
                     </h2>
-                    <p className="text-xs text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-600 mt-0.5 line-clamp-2 leading-snug break-keep">
                       {directoryCard.subtitle || "성도 연락처와 소속 확인"}
                     </p>
                   </div>
@@ -154,21 +153,25 @@ export function HomeView({ data }: HomeViewProps) {
 
             {bibleCard && (
               <Link href="/bible" className="block min-w-0">
-                <Card interactive className="h-full flex flex-col justify-between gap-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 border border-teal-200/60 flex items-center justify-center shrink-0">
+                <Card
+                  pastel="sky"
+                  interactive
+                  className="h-full flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="w-10 h-10 rounded-xl bg-white text-sky-600 shadow-2xs flex items-center justify-center shrink-0">
                       <IconRenderer
                         name={bibleCard.icon || "book-check"}
                         className="w-5 h-5"
                       />
                     </span>
-                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-sky-600/70 shrink-0" />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-sm font-bold text-slate-900 leading-snug truncate">
+                    <h2 className="text-lg font-bold text-slate-900 leading-snug break-keep">
                       {bibleCard.title}
                     </h2>
-                    <p className="text-xs text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-600 mt-0.5 line-clamp-2 leading-snug break-keep">
                       {bibleCard.subtitle || "매일 말씀 읽기와 1독 진도"}
                     </p>
                   </div>
@@ -178,7 +181,7 @@ export function HomeView({ data }: HomeViewProps) {
           </div>
         )}
 
-        {/* 3단: 유튜브 채널 (유연 배치: auto / row / grid2) */}
+        {/* 3단: 유튜브 채널 (피치 코랄 + RSS 최신 영상 썸네일 자동 표시) */}
         {youtubeCard && (
           <YoutubeChannelsCard
             title={youtubeCard.title}
@@ -188,30 +191,36 @@ export function HomeView({ data }: HomeViewProps) {
           />
         )}
 
-        {/* 4단: 이번주 주보 / 실시간 기도요청 (2열 카드) */}
+        {/* 4단: 이번주 주보(소프트 라벤더) / 실시간 기도요청(애프리콧 오렌지) */}
         {row4Cards.length > 0 && (
           <div
             className={
-              row4Cards.length === 2 ? "grid grid-cols-2 gap-2.5" : "grid grid-cols-1"
+              row4Cards.length === 2
+                ? "grid grid-cols-2 gap-2.5"
+                : "grid grid-cols-1"
             }
           >
             {bulletinCard && (
               <Link href="/bulletin" className="block min-w-0">
-                <Card interactive className="h-full flex flex-col justify-between gap-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 border border-teal-200/60 flex items-center justify-center shrink-0">
+                <Card
+                  pastel="lavender"
+                  interactive
+                  className="h-full flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="w-10 h-10 rounded-xl bg-white text-violet-600 shadow-2xs flex items-center justify-center shrink-0">
                       <IconRenderer
                         name={bulletinCard.icon || "file-text"}
                         className="w-5 h-5"
                       />
                     </span>
-                    <Badge tone="teal">공개</Badge>
+                    <ChevronRight className="w-4 h-4 text-violet-600/70 shrink-0" />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-sm font-bold text-slate-900 leading-snug truncate">
+                    <h2 className="text-lg font-bold text-slate-900 leading-snug break-keep">
                       {bulletinCard.title}
                     </h2>
-                    <p className="text-xs text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-600 mt-0.5 line-clamp-2 leading-snug break-keep">
                       {bulletinCard.subtitle || "주일 예배 순서와 교회 소식"}
                     </p>
                   </div>
@@ -221,21 +230,25 @@ export function HomeView({ data }: HomeViewProps) {
 
             {prayerCard && (
               <Link href="/prayer" className="block min-w-0">
-                <Card interactive className="h-full flex flex-col justify-between gap-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-200/70 flex items-center justify-center shrink-0">
+                <Card
+                  pastel="apricot"
+                  interactive
+                  className="h-full flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="w-10 h-10 rounded-xl bg-white text-orange-500 shadow-2xs flex items-center justify-center shrink-0">
                       <IconRenderer
                         name={prayerCard.icon || "heart-handshake"}
                         className="w-5 h-5"
                       />
                     </span>
-                    <Badge tone="slate">인증</Badge>
+                    <Badge tone="whiteSoft">인증</Badge>
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-sm font-bold text-slate-900 leading-snug truncate">
+                    <h2 className="text-lg font-bold text-slate-900 leading-snug break-keep">
                       {prayerCard.title}
                     </h2>
-                    <p className="text-xs text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-600 mt-0.5 line-clamp-2 leading-snug break-keep">
                       {prayerCard.subtitle || "목사님과 리더에게 기도 부탁"}
                     </p>
                   </div>
@@ -245,7 +258,7 @@ export function HomeView({ data }: HomeViewProps) {
           </div>
         )}
 
-        {/* 5단: 이번 달 생일 성도 (3~4명 1줄 컴팩트 카드) */}
+        {/* 5단: 이번 달 생일 성도 (블라썸 핑크 + 3~4명 1줄 컴팩트 칩) */}
         {birthdaysCard && (
           <BirthdaysCompactCard
             title={birthdaysCard.title}
@@ -254,40 +267,48 @@ export function HomeView({ data }: HomeViewProps) {
           />
         )}
 
-        {/* 6단: 소그룹 돌봄 · 출석체크 (소그룹 호칭 동적 반영) */}
+        {/* 6단: 소그룹 돌봄 · 출석체크 (아쿠아 민트 + 은은한 리더 알약 배지) */}
         {groupCareCard && (
           <Link href="/group-care" className="block">
-            <Card interactive className="flex items-center justify-between gap-3">
+            <Card
+              pastel="aqua"
+              interactive
+              className="flex items-center justify-between gap-3"
+            >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-amber-50 text-amber-800 border border-amber-200/70 flex items-center justify-center shrink-0">
+                <span className="w-10 h-10 rounded-xl bg-white text-cyan-600 shadow-2xs flex items-center justify-center shrink-0">
                   <IconRenderer
                     name={groupCareCard.icon || "clipboard-check"}
                     className="w-5 h-5"
                   />
                 </span>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <h2 className="text-sm font-bold text-slate-900 truncate">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <h2 className="text-base font-bold text-slate-900 break-keep">
                       {getDynamicGroupCareTitle(groupCareCard, groupLabel)}
                     </h2>
-                    <Badge tone="amber">리더</Badge>
+                    <Badge tone="whiteSoft">리더</Badge>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5 truncate">
+                  <p className="text-xs text-slate-600 mt-0.5 truncate">
                     {groupCareCard.subtitle || "리더 전용 출석·돌봄 관리"}
                   </p>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+              <ChevronRight className="w-4 h-4 text-cyan-700/70 shrink-0" />
             </Card>
           </Link>
         )}
 
-        {/* 관리자가 새로 추가한 외부 링크 커스텀 카드 자동 표시 */}
+        {/* 커스텀 외부 링크 카드 (멀티 파스텔 자동 순환 배정) */}
         {customCards.length > 0 && (
           <div className="space-y-2.5">
-            {customCards.map((card) => {
+            {customCards.map((card, idx) => {
               const safeUrl = sanitizeExternalUrl(card.link_url);
               if (!safeUrl) return null;
+              const pastelTheme =
+                CUSTOM_CARD_PASTEL_CYCLE[idx % CUSTOM_CARD_PASTEL_CYCLE.length];
+              const themeStyle = PASTEL_CARD_CLASSES[pastelTheme];
+
               return (
                 <a
                   key={card.id}
@@ -297,28 +318,31 @@ export function HomeView({ data }: HomeViewProps) {
                   className="block"
                 >
                   <Card
+                    pastel={pastelTheme}
                     interactive
                     className="flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 border border-teal-200/60 flex items-center justify-center shrink-0">
+                      <span
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${themeStyle.iconBox}`}
+                      >
                         <IconRenderer
                           name={card.icon || "sparkles"}
-                          className="w-4 h-4"
+                          className="w-5 h-5"
                         />
                       </span>
                       <div className="min-w-0">
-                        <h2 className="text-sm font-bold text-slate-900 truncate">
+                        <h2 className="text-base font-bold text-slate-900 truncate">
                           {card.title}
                         </h2>
                         {card.subtitle && (
-                          <p className="text-xs text-slate-500 truncate mt-0.5">
+                          <p className="text-xs text-slate-600 truncate mt-0.5">
                             {card.subtitle}
                           </p>
                         )}
                       </div>
                     </div>
-                    <ExternalLink className="w-4 h-4 text-slate-400 shrink-0" />
+                    <ExternalLink className="w-4 h-4 text-slate-500 shrink-0" />
                   </Card>
                 </a>
               );
@@ -326,7 +350,7 @@ export function HomeView({ data }: HomeViewProps) {
           </div>
         )}
 
-        {/* 7단: 홈페이지 / 헌금 계좌 (기존 카드 절반 높이 슬림 2열 바) */}
+        {/* 7단: 홈페이지 / 헌금 계좌 (웜 화이트 슬림 2열 바 + 파스텔 원형 아이콘) */}
         {row7Count > 0 && (
           <div
             className={
@@ -347,10 +371,10 @@ export function HomeView({ data }: HomeViewProps) {
                     className="flex items-center justify-between gap-2 min-w-0"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                      <span className="w-8 h-8 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
                         <Globe className="w-4 h-4" />
                       </span>
-                      <span className="text-xs font-bold text-slate-800 truncate">
+                      <span className="text-sm font-bold text-slate-800 truncate">
                         {homepageCard.title || "홈페이지"}
                       </span>
                     </div>
@@ -369,10 +393,10 @@ export function HomeView({ data }: HomeViewProps) {
                     className="flex items-center justify-between gap-2 min-w-0"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                      <span className="w-8 h-8 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
                         <Globe className="w-4 h-4" />
                       </span>
-                      <span className="text-xs font-bold text-slate-800 truncate">
+                      <span className="text-sm font-bold text-slate-800 truncate">
                         {homepageCard.title || "홈페이지"}
                       </span>
                     </div>
@@ -393,10 +417,10 @@ export function HomeView({ data }: HomeViewProps) {
                   className="flex items-center justify-between gap-2 min-w-0"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-7 h-7 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                    <span className="w-8 h-8 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
                       <Landmark className="w-4 h-4" />
                     </span>
-                    <span className="text-xs font-bold text-slate-800 truncate">
+                    <span className="text-sm font-bold text-slate-800 truncate">
                       {offeringCard.title || "헌금 계좌"}
                     </span>
                   </div>
@@ -407,28 +431,28 @@ export function HomeView({ data }: HomeViewProps) {
           </div>
         )}
 
-        {/* 8단: 앱 설정 (슬림 바) */}
+        {/* 8단: 앱 설정 (웜 화이트 슬림 바) */}
         <Link href="/settings" className="block">
           <Card
             slim
             interactive
             className="flex items-center justify-between gap-2 text-slate-700"
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-8 h-8 rounded-full bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
                 <Settings className="w-4 h-4" />
               </span>
-              <span className="text-xs font-semibold text-slate-700 truncate">
-                앱 설정 · 큰 글씨 · 홈 화면 설치 안내
+              <span className="text-sm font-semibold text-slate-700 truncate">
+                앱 설정 · 글자 크기 · 홈 화면 설치
               </span>
             </div>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
           </Card>
         </Link>
 
         {isFallback && (
-          <p className="text-[11px] text-slate-400 text-center pt-1">
-            미리보기 모드 · Supabase 설정 연결 시 교회 정보가 자동 반영됩니다
+          <p className="text-xs text-slate-400 text-center pt-1">
+            미리보기 모드 · Supabase 연결 시 교회 정보가 자동 반영됩니다
           </p>
         )}
       </div>
@@ -450,7 +474,7 @@ export function HomeView({ data }: HomeViewProps) {
         title="교회 홈페이지 안내"
         subtitle="홈페이지 주소가 아직 등록되지 않았습니다."
       >
-        <p className="text-xs text-slate-600 leading-relaxed">
+        <p className="text-sm text-slate-600 leading-relaxed">
           관리자 화면의{" "}
           <strong className="text-slate-800">교회 설정 &gt; 요람 앱 관리</strong>
           에서 교회 홈페이지 주소를 입력하면 바로 이동할 수 있습니다.

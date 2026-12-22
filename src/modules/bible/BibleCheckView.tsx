@@ -60,13 +60,24 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
   const audioUrl =
     sanitizeExternalUrl(settings.bible_audio_url) || DEFAULT_BIBLE_AUDIO_URL;
 
-  const todayPlan = useMemo(() => getTodayPlanDay(), []);
+  // 연도 시작 전(현재 연도 < 적용 연도) 판정 → 미리보기 모드 + 1월 기본 + 밀린 말씀 0일
+  const isBeforePlanYear = useMemo(
+    () => new Date().getFullYear() < planYear,
+    [planYear]
+  );
+
+  const featuredPlanDay = useMemo(
+    () => (isBeforePlanYear ? READING_PLAN_2027[0] : getTodayPlanDay()),
+    [isBeforePlanYear]
+  );
 
   const [activeTab, setActiveTab] = useState<BibleTab>(
     planEnabled ? "plan" : "all"
   );
   const [planFilter, setPlanFilter] = useState<"all" | "missed">("all");
-  const [selectedMonth, setSelectedMonth] = useState<number>(todayPlan.month);
+  const [selectedMonth, setSelectedMonth] = useState<number>(
+    isBeforePlanYear ? 1 : featuredPlanDay.month
+  );
   const [expandedBookCode, setExpandedBookCode] = useState<string>("GEN");
 
   const [checkedSet, setCheckedSet] = useState<Set<string>>(new Set());
@@ -83,7 +94,6 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
     setTimeout(() => setToast(""), 2800);
   }, []);
 
-  // 인증된 성도의 1,189장 진도 로드
   useEffect(() => {
     if (!isAuthenticated || !token) {
       setCheckedSet(new Set());
@@ -118,7 +128,6 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
     };
   }, [isAuthenticated, token]);
 
-  // 낙관적 UI 업데이트 + RPC 동기화 (실패 시 자동 롤백)
   const toggleChapters = useCallback(
     async (keys: string[], nextChecked: boolean) => {
       if (keys.length === 0) return;
@@ -170,7 +179,6 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
     [isAuthenticated, token, showToast]
   );
 
-  // 진도 통계 (전체 / 구약 / 신약)
   const stats = useMemo(() => {
     let otChecked = 0;
     let ntChecked = 0;
@@ -202,12 +210,13 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
     [checkedSet]
   );
 
-  // 오늘 이전 날짜 중 미완료된 밀린 말씀
+  // 시작 연도 이전에는 밀린 말씀 0일, 시작 이후에는 오늘 이전 미완료 날짜 집계
   const missedPlanDays = useMemo(() => {
+    if (isBeforePlanYear) return [];
     return READING_PLAN_2027.filter(
-      (d) => d.dayOfYear < todayPlan.dayOfYear && !isDayComplete(d)
+      (d) => d.dayOfYear < featuredPlanDay.dayOfYear && !isDayComplete(d)
     );
-  }, [todayPlan.dayOfYear, isDayComplete]);
+  }, [isBeforePlanYear, featuredPlanDay.dayOfYear, isDayComplete]);
 
   const visiblePlanDays = useMemo(() => {
     if (planFilter === "missed") return missedPlanDays;
@@ -224,11 +233,11 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
     return BIBLE_BOOKS;
   }, [activeTab]);
 
-  const todayComplete = isDayComplete(todayPlan);
-  const todayReadingUrl = buildBibleReadingUrl(
+  const featuredComplete = isDayComplete(featuredPlanDay);
+  const featuredReadingUrl = buildBibleReadingUrl(
     settings.bible_reading_url_template,
-    todayPlan.firstBookBskoreaCode,
-    todayPlan.firstChapter
+    featuredPlanDay.firstBookBskoreaCode,
+    featuredPlanDay.firstChapter
   );
 
   const handleDownloadCertificate = async (scope: CertificateScope) => {
@@ -287,19 +296,19 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
           </div>
         )}
 
-        {/* 상단 진도율 요약 카드 + 완주 인증서 버튼 */}
-        <Card className="space-y-3">
+        {/* 상단 진도율 요약 카드 (스카이 블루 파스텔 테마) */}
+        <Card pastel="sky" className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-sm font-bold text-slate-900 truncate">
+                <h2 className="text-base font-bold text-slate-900 truncate">
                   {planYear} 성경 1독 진도
                 </h2>
                 {loadingProgress && (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-700 shrink-0" />
+                  <Loader2 className="w-4 h-4 animate-spin text-sky-600 shrink-0" />
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+              <p className="text-xs text-slate-600 mt-0.5 tabular-nums">
                 전체 {stats.totalChecked.toLocaleString()} /{" "}
                 {TOTAL_BIBLE_CHAPTERS.toLocaleString()}장 (
                 {stats.totalPct.toFixed(1)}%)
@@ -308,36 +317,38 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
 
             <Button
               variant="secondary"
+              tone="sky"
               size="compact"
               onClick={() => setCertSheetOpen(true)}
+              className="bg-white/90"
             >
               <Award className="w-3.5 h-3.5" />
               <span>완주 인증서</span>
             </Button>
           </div>
 
-          <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+          <div className="w-full h-2.5 rounded-full bg-white/80 overflow-hidden">
             <div
-              className="h-full bg-teal-700 rounded-full transition-all duration-300"
+              className="h-full bg-sky-500 rounded-full transition-all duration-300"
               style={{ width: `${Math.min(100, stats.totalPct)}%` }}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 flex items-center justify-between text-xs tabular-nums">
+            <div className="rounded-xl bg-white/90 border border-sky-200/60 px-3 py-2 flex items-center justify-between text-xs tabular-nums">
               <span className="font-semibold text-slate-600">구약</span>
               <span className="font-bold text-slate-900">
                 {stats.otChecked}/{TOTAL_OT_CHAPTERS}
-                <span className="text-teal-700 ml-1">
+                <span className="text-sky-700 ml-1">
                   ({stats.otPct.toFixed(0)}%)
                 </span>
               </span>
             </div>
-            <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 flex items-center justify-between text-xs tabular-nums">
+            <div className="rounded-xl bg-white/90 border border-sky-200/60 px-3 py-2 flex items-center justify-between text-xs tabular-nums">
               <span className="font-semibold text-slate-600">신약</span>
               <span className="font-bold text-slate-900">
                 {stats.ntChecked}/{TOTAL_NT_CHAPTERS}
-                <span className="text-teal-700 ml-1">
+                <span className="text-sky-700 ml-1">
                   ({stats.ntPct.toFixed(0)}%)
                 </span>
               </span>
@@ -345,15 +356,16 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
           </div>
 
           {!isAuthenticated && (
-            <div className="rounded-xl bg-amber-50 border border-amber-200/80 px-3 py-2 flex items-center justify-between gap-2">
+            <div className="rounded-xl bg-white/90 border border-amber-200/80 px-3 py-2 flex items-center justify-between gap-2">
               <span className="text-xs text-amber-950 flex items-center gap-1.5 min-w-0">
-                <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                <span className="truncate">
+                <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span className="break-keep">
                   성경읽기·듣기는 바로 가능, 체크 저장은 교인 인증 필요
                 </span>
               </span>
               <Button
                 variant="primary"
+                tone="sky"
                 size="compact"
                 onClick={() => setAuthSheetOpen(true)}
                 className="shrink-0"
@@ -364,64 +376,80 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
           )}
         </Card>
 
-        {/* 오늘의 말씀 상단 하이라이트 카드 */}
+        {/* 오늘의 말씀 (또는 시작 전 미리보기) 상단 하이라이트 카드 */}
         {planEnabled && (
-          <Card className="bg-gradient-to-br from-teal-50/80 via-white to-white border-teal-200/80 space-y-3">
+          <Card className="bg-white border-sky-200/75 space-y-3">
+            {isBeforePlanYear && (
+              <div className="rounded-xl bg-amber-50 border border-amber-200/70 px-3 py-2 text-xs font-semibold text-amber-950 leading-relaxed break-keep">
+                🌱 {planYear} 성경 1독 시작 전 미리보기 (1월 1일 창세기 1~3장부터
+                시작해요!)
+              </div>
+            )}
+
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <Badge tone="teal" className="tabular-nums">
+                <Badge tone="sky" className="tabular-nums">
                   <Sparkles className="w-3 h-3" />
-                  <span>오늘 {todayPlan.shortDate}</span>
+                  <span>
+                    {isBeforePlanYear
+                      ? `첫날 ${featuredPlanDay.shortDate}`
+                      : `오늘 ${featuredPlanDay.shortDate}`}
+                  </span>
                 </Badge>
                 <span className="text-xs font-medium text-slate-500">
-                  {todayPlan.testament === "OT" ? "구약" : "신약"} ·{" "}
-                  {todayPlan.chapterKeys.length}장
+                  {featuredPlanDay.testament === "OT" ? "구약" : "신약"} ·{" "}
+                  {featuredPlanDay.chapterKeys.length}장
                 </span>
               </div>
-              {todayComplete && <Badge tone="teal">완료 ✓</Badge>}
+              {featuredComplete && <Badge tone="mint">완료</Badge>}
             </div>
 
-            <p className="text-base font-bold text-slate-900 leading-snug">
-              {todayPlan.label}
+            <p className="text-lg font-extrabold text-slate-900 leading-snug break-keep">
+              {featuredPlanDay.label}
             </p>
 
-            {/* 공식 버튼 명칭 엄수: '성경읽기' · '성경듣기' */}
+            {/* 공식 버튼 명칭 엄수: '성경읽기' · '성경듣기' (대표 성경듣기 버튼은 상단 카드에 배치) */}
             <div className="grid grid-cols-2 gap-2">
               <a
-                href={todayReadingUrl}
+                href={featuredReadingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-9 rounded-lg px-3 text-xs font-semibold bg-white text-teal-800 border border-teal-200/90 hover:bg-teal-50 inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                className="min-h-10 rounded-xl px-3 py-2 text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200/80 hover:bg-sky-100/80 inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
               >
-                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                <BookOpen className="w-4 h-4 shrink-0" />
                 <span>성경읽기</span>
-                <ExternalLink className="w-3 h-3 opacity-70 shrink-0" />
+                <ExternalLink className="w-3.5 h-3.5 opacity-70 shrink-0" />
               </a>
               <a
                 href={audioUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-9 rounded-lg px-3 text-xs font-semibold bg-white text-slate-700 border border-slate-200/90 hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                className="min-h-10 rounded-xl px-3 py-2 text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200/80 hover:bg-amber-100/80 inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
               >
-                <Headphones className="w-3.5 h-3.5 shrink-0" />
+                <Headphones className="w-4 h-4 shrink-0" />
                 <span>성경듣기</span>
-                <ExternalLink className="w-3 h-3 opacity-70 shrink-0" />
+                <ExternalLink className="w-3.5 h-3.5 opacity-70 shrink-0" />
               </a>
             </div>
 
+            {/* 체크 아이콘 중복 제거 (단일 Check 아이콘) */}
             <Button
-              variant={todayComplete ? "secondary" : "primary"}
+              variant={featuredComplete ? "secondary" : "primary"}
+              tone="sky"
               size="primary"
               fullWidth
               onClick={() =>
-                void toggleChapters(todayPlan.chapterKeys, !todayComplete)
+                void toggleChapters(
+                  featuredPlanDay.chapterKeys,
+                  !featuredComplete
+                )
               }
             >
-              <Check className="w-4 h-4" />
+              <Check className="w-4 h-4 shrink-0" />
               <span>
-                {todayComplete
-                  ? "오늘 분량 읽기 완료됨 (눌러서 취소)"
-                  : "오늘 분량 읽기 완료 ✓"}
+                {featuredComplete
+                  ? "오늘 분량 읽기 완료됨 (취소)"
+                  : "오늘 분량 읽기 완료"}
               </span>
             </Button>
           </Card>
@@ -429,7 +457,7 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
 
         {/* 4개 양방향 동기화 탭 */}
         <div
-          className={`grid gap-1 rounded-xl bg-slate-200/70 p-1 ${
+          className={`grid gap-1 rounded-2xl bg-sky-100/70 p-1 ${
             tabs.length === 4 ? "grid-cols-4" : "grid-cols-3"
           }`}
           role="tablist"
@@ -444,9 +472,9 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.key)}
                 className={[
-                  "h-9 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer",
+                  "min-h-9 rounded-xl px-1 py-1 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer",
                   active
-                    ? "bg-white text-teal-800 shadow-2xs"
+                    ? "bg-white text-sky-800 shadow-2xs"
                     : "text-slate-600 hover:text-slate-900",
                 ].join(" ")}
               >
@@ -456,13 +484,13 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
           })}
         </div>
 
-        {/* 탭 1: 올해 읽기표 (2027 1독표 + 밀린 말씀 모아보기) */}
+        {/* 탭 1: 올해 읽기표 (6칸 × 2줄 월 선택 + 말줄임 없는 본문 + 깔끔한 성경읽기 버튼) */}
         {activeTab === "plan" && planEnabled && (
           <div className="space-y-3">
-            {/* 전체 보기 | 밀린 말씀만 (N일) 토글 */}
             <div className="grid grid-cols-2 gap-2">
               <Button
                 variant={planFilter === "all" ? "primary" : "outline"}
+                tone="sky"
                 size="secondary"
                 fullWidth
                 onClick={() => setPlanFilter("all")}
@@ -471,6 +499,7 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
               </Button>
               <Button
                 variant={planFilter === "missed" ? "primary" : "outline"}
+                tone="sky"
                 size="secondary"
                 fullWidth
                 onClick={() => setPlanFilter("missed")}
@@ -481,9 +510,9 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
               </Button>
             </div>
 
-            {/* 월별 빠른 이동 칩 (전체 보기일 때) */}
+            {/* 스크롤바 없는 6칸 × 2줄 월 선택 그리드 (1~6월 / 7~12월) */}
             {planFilter === "all" && (
-              <div className="flex gap-1.5 overflow-x-auto pb-1">
+              <div className="grid grid-cols-6 gap-1.5">
                 {Array.from({ length: 12 }, (_, idx) => idx + 1).map((m) => {
                   const active = selectedMonth === m;
                   return (
@@ -492,10 +521,10 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
                       type="button"
                       onClick={() => setSelectedMonth(m)}
                       className={[
-                        "h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap border tabular-nums cursor-pointer shrink-0 transition-colors",
+                        "min-h-9 rounded-xl text-xs font-bold whitespace-nowrap border tabular-nums cursor-pointer transition-colors",
                         active
-                          ? "bg-teal-700 text-white border-teal-700"
-                          : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50",
+                          ? "bg-sky-600 text-white border-sky-600 shadow-2xs"
+                          : "bg-white text-slate-700 border-amber-200/70 hover:bg-sky-50/70",
                       ].join(" ")}
                     >
                       {m}월
@@ -506,19 +535,23 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
             )}
 
             {visiblePlanDays.length === 0 ? (
-              <Card className="py-10 text-center space-y-1.5">
-                <p className="text-sm font-bold text-teal-800">
+              <Card pastel="sky" className="py-10 text-center space-y-1.5">
+                <p className="text-base font-bold text-sky-900">
                   밀린 말씀이 없습니다!
                 </p>
-                <p className="text-xs text-slate-500">
-                  오늘까지 모든 읽기표 분량을 빠짐없이 완료하셨습니다.
+                <p className="text-xs text-slate-600 break-keep">
+                  {isBeforePlanYear
+                    ? `${planYear}년 1월 1일부터 성경 1독 읽기표가 시작됩니다.`
+                    : "오늘까지 모든 읽기표 분량을 빠짐없이 완료하셨습니다."}
                 </p>
               </Card>
             ) : (
               <div className="space-y-2">
                 {visiblePlanDays.map((day) => {
                   const done = isDayComplete(day);
-                  const isToday = day.dayOfYear === todayPlan.dayOfYear;
+                  const isFeatured =
+                    !isBeforePlanYear &&
+                    day.dayOfYear === featuredPlanDay.dayOfYear;
                   const readHref = buildBibleReadingUrl(
                     settings.bible_reading_url_template,
                     day.firstBookBskoreaCode,
@@ -534,8 +567,8 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
                       slim
                       className={[
                         "flex items-center justify-between gap-2.5",
-                        isToday ? "border-teal-400 bg-teal-50/40" : "",
-                        done && !isToday ? "bg-slate-50/70" : "",
+                        isFeatured ? "border-sky-400 bg-sky-50/50" : "",
+                        done && !isFeatured ? "bg-amber-50/35" : "",
                       ].join(" ")}
                     >
                       <button
@@ -544,13 +577,13 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
                           void toggleChapters(day.chapterKeys, !done)
                         }
                         aria-pressed={done}
-                        className="flex-1 min-w-0 flex items-center gap-2.5 text-left cursor-pointer"
+                        className="flex-1 min-w-0 flex items-start gap-2.5 text-left cursor-pointer py-0.5"
                       >
                         <span
                           className={[
-                            "w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors",
+                            "w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors",
                             done
-                              ? "bg-teal-700 border-teal-700 text-white"
+                              ? "bg-sky-600 border-sky-600 text-white"
                               : "bg-white border-slate-300 text-transparent",
                           ].join(" ")}
                         >
@@ -558,24 +591,23 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
                         </span>
 
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-teal-800 tabular-nums shrink-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-bold text-sky-700 tabular-nums shrink-0">
                               {day.shortDate}
                             </span>
-                            {isToday && (
-                              <Badge tone="teal" className="text-[10px] px-1.5 py-0">
-                                오늘
-                              </Badge>
+                            {isFeatured && (
+                              <Badge tone="sky">오늘</Badge>
                             )}
                             {!done && doneInDay > 0 && (
-                              <span className="text-[11px] text-slate-400 tabular-nums">
+                              <span className="text-xs text-slate-400 tabular-nums">
                                 ({doneInDay}/{day.chapterKeys.length})
                               </span>
                             )}
                           </div>
+                          {/* 말줄임(...) 제거 → 긴 성경 범위도 2줄까지 온전히 표시 */}
                           <p
                             className={[
-                              "text-xs font-semibold truncate mt-0.5",
+                              "text-sm font-bold line-clamp-2 leading-snug break-keep mt-0.5",
                               done
                                 ? "text-slate-400 line-through"
                                 : "text-slate-800",
@@ -586,24 +618,15 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
                         </div>
                       </button>
 
-                      <div className="flex items-center gap-1 shrink-0">
-                        <a
-                          href={readHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="h-8 px-2.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200/80 hover:bg-teal-100 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
-                        >
-                          <span>성경읽기</span>
-                        </a>
-                        <a
-                          href={audioUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="h-8 px-2 rounded-lg bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
-                        >
-                          <span>성경듣기</span>
-                        </a>
-                      </div>
+                      {/* 중복 '성경듣기' 제거 → 우측에 깔끔한 '성경읽기' 버튼만 배치 */}
+                      <a
+                        href={readHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-9 px-3 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200/80 hover:bg-sky-100 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                      >
+                        <span>성경읽기</span>
+                      </a>
                     </Card>
                   );
                 })}
@@ -635,20 +658,20 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
                         prev === book.code ? "" : book.code
                       )
                     }
-                    className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-slate-50/70 transition-colors cursor-pointer"
+                    className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-sky-50/40 transition-colors cursor-pointer"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className={[
-                          "w-7 h-7 rounded-lg text-[11px] font-bold flex items-center justify-center shrink-0",
+                          "min-w-8 h-8 px-1.5 rounded-xl text-xs font-bold flex items-center justify-center shrink-0",
                           allDone
-                            ? "bg-teal-700 text-white"
-                            : "bg-teal-50 text-teal-800",
+                            ? "bg-sky-600 text-white"
+                            : "bg-sky-50 text-sky-700",
                         ].join(" ")}
                       >
                         {book.shortName}
                       </span>
-                      <span className="text-sm font-bold text-slate-900 truncate">
+                      <span className="text-base font-bold text-slate-900 truncate">
                         {book.name}
                       </span>
                     </div>
@@ -657,7 +680,7 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
                       <span
                         className={[
                           "text-xs font-bold tabular-nums",
-                          allDone ? "text-teal-700" : "text-slate-500",
+                          allDone ? "text-sky-700" : "text-slate-500",
                         ].join(" ")}
                       >
                         {doneCount}/{book.chapters}장
@@ -671,14 +694,14 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
                   </button>
 
                   {isOpen && (
-                    <div className="px-4 pb-4 pt-2 border-t border-slate-100 space-y-3 bg-slate-50/40">
+                    <div className="px-4 pb-4 pt-2.5 border-t border-amber-100/80 space-y-3 bg-sky-50/30">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                           <a
                             href={firstReadUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="h-8 px-2.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200/80 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                            className="min-h-8 px-3 py-1 rounded-xl bg-sky-50 text-sky-800 border border-sky-200/80 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap"
                           >
                             <BookOpen className="w-3.5 h-3.5" />
                             <span>성경읽기</span>
@@ -687,7 +710,7 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
                             href={audioUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="h-8 px-2.5 rounded-lg bg-white text-slate-700 border border-slate-200 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                            className="min-h-8 px-3 py-1 rounded-xl bg-white text-slate-700 border border-amber-200/70 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap"
                           >
                             <Headphones className="w-3.5 h-3.5" />
                             <span>성경듣기</span>
@@ -696,6 +719,7 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
 
                         <Button
                           variant={allDone ? "outline" : "secondary"}
+                          tone="sky"
                           size="compact"
                           onClick={() => void toggleChapters(allKeys, !allDone)}
                         >
@@ -717,10 +741,10 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
                               }
                               aria-pressed={checked}
                               className={[
-                                "h-10 rounded-xl text-xs font-bold tabular-nums border transition-colors cursor-pointer flex items-center justify-center",
+                                "min-h-10 rounded-xl text-xs font-bold tabular-nums border transition-colors cursor-pointer flex items-center justify-center",
                                 checked
-                                  ? "bg-teal-700 text-white border-teal-700 shadow-2xs"
-                                  : "bg-white text-slate-700 border-slate-200 hover:border-teal-300",
+                                  ? "bg-sky-600 text-white border-sky-600 shadow-2xs"
+                                  : "bg-white text-slate-700 border-sky-200/70 hover:border-sky-400",
                               ].join(" ")}
                             >
                               {chapNum}
@@ -737,7 +761,6 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
         )}
       </div>
 
-      {/* 교인 인증 시트 */}
       <MemberAuthSheet
         open={authSheetOpen}
         onClose={() => setAuthSheetOpen(false)}
@@ -745,7 +768,6 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
         subtitle="교인 간편 인증을 완료하시면 체크한 장이 안전하게 자동 저장됩니다."
       />
 
-      {/* 완주 인증서 발급 시트 */}
       <BottomSheet
         open={certSheetOpen}
         onClose={() => setCertSheetOpen(false)}
@@ -785,8 +807,8 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
                 className={[
                   "rounded-2xl border p-3.5 space-y-2.5",
                   achieved
-                    ? "bg-teal-50/70 border-teal-300"
-                    : "bg-slate-50 border-slate-200/80",
+                    ? "bg-sky-50/80 border-sky-300"
+                    : "bg-white border-amber-100",
                 ].join(" ")}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -799,22 +821,23 @@ export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
                       {item.total.toLocaleString()}장 ({pct}%)
                     </p>
                   </div>
-                  <Badge tone={achieved ? "teal" : "slate"}>
+                  <Badge tone={achieved ? "sky" : "slate"}>
                     {achieved ? "달성 완료" : "진행 중"}
                   </Badge>
                 </div>
 
                 <Button
                   variant={achieved ? "primary" : "outline"}
+                  tone="sky"
                   size="secondary"
                   fullWidth
                   disabled={!achieved || busy}
                   onClick={() => void handleDownloadCertificate(item.scope)}
                 >
                   {busy ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <Download className="w-3.5 h-3.5" />
+                    <Download className="w-4 h-4" />
                   )}
                   <span>
                     {achieved

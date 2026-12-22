@@ -9,9 +9,8 @@ import {
   Download,
   Image as ImageIcon,
   Loader2,
-  Sparkles,
 } from "lucide-react";
-import { Badge, Button, Card } from "@/design-system";
+import { Button, Card } from "@/design-system";
 import {
   loadVerseCard,
   saveVerseCard,
@@ -94,7 +93,9 @@ export function VerseHeroCard({
       applyRecord(saved);
       showToast("내 스마트폰에 말씀카드가 저장되었습니다.");
     } catch {
-      showToast("말씀카드를 저장하지 못했습니다. 외부 브라우저에서 시도해 주세요.");
+      showToast(
+        "말씀카드를 저장하지 못했습니다. 외부 브라우저에서 시도해 주세요."
+      );
     }
   };
 
@@ -122,14 +123,14 @@ export function VerseHeroCard({
         onChange={(e) => void handleGalleryChange(e)}
       />
 
-      <Card className="relative overflow-hidden bg-gradient-to-br from-teal-50/80 via-white to-white border-teal-200/70">
+      <Card pastel="sunshine" className="relative overflow-hidden">
         <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
-              <BookOpen className="w-4 h-4" />
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-white text-orange-500 shadow-2xs flex items-center justify-center shrink-0">
+              <BookOpen className="w-5 h-5" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-slate-900 leading-tight truncate">
+              <h2 className="text-lg font-extrabold text-slate-900 leading-tight truncate">
                 {title}
               </h2>
               <p className="text-xs text-slate-600 truncate mt-0.5">
@@ -138,31 +139,26 @@ export function VerseHeroCard({
             </div>
           </div>
 
-          {stored ? (
+          {stored && (
             <Link
               href="/verse"
-              className="inline-flex items-center gap-0.5 text-xs font-semibold text-teal-700 hover:text-teal-800 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-0.5 text-xs font-bold text-orange-700 hover:text-orange-800 whitespace-nowrap shrink-0 bg-white/80 rounded-full px-2.5 py-1"
             >
               <span>크게 보기</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </Link>
-          ) : (
-            <Badge tone="teal">
-              <Sparkles className="w-3 h-3" />
-              <span>내 폰 보관</span>
-            </Badge>
           )}
         </div>
 
         {loading ? (
-          <div className="h-28 rounded-xl bg-slate-100/80 animate-pulse" />
+          <div className="h-28 rounded-xl bg-white/70 animate-pulse" />
         ) : stored && previewUrl ? (
           <div className="space-y-3">
             <Link
               href="/verse"
-              className="block rounded-xl overflow-hidden border border-slate-200/80 bg-slate-50 active:scale-[0.99] transition-transform"
+              className="block rounded-xl overflow-hidden border border-amber-200/60 bg-white active:scale-[0.99] transition-transform"
             >
-              <div className="relative w-full aspect-[16/10] bg-slate-100 flex items-center justify-center overflow-hidden">
+              <div className="relative w-full aspect-[16/10] bg-amber-50/40 flex items-center justify-center overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={previewUrl}
@@ -175,21 +171,22 @@ export function VerseHeroCard({
             <div className="grid grid-cols-2 gap-2">
               <Button
                 variant="primary"
+                tone="sunshine"
                 size="secondary"
                 fullWidth
                 disabled={savingWallpaper}
                 onClick={() => void handleQuickWallpaper()}
               >
                 {savingWallpaper ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-4 h-4" />
                 )}
                 <span>배경화면 저장</span>
               </Button>
               <Link
                 href="/verse"
-                className="h-9 rounded-lg px-3 text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200/80 hover:bg-teal-100/80 inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                className="min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold bg-white/90 text-amber-900 border border-amber-200/80 hover:bg-white inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors"
               >
                 <span>상세 · 교체</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -198,13 +195,14 @@ export function VerseHeroCard({
           </div>
         ) : (
           <div className="space-y-2.5">
-            <p className="text-xs text-slate-600 leading-relaxed bg-white/80 rounded-xl border border-teal-100 px-3 py-2.5">
-              송구영신·신년 말씀카드의 QR을 찍거나 폰에 저장된 사진을 불러오면
-              홈 화면에 내 말씀이 늘 고정됩니다.
+            <p className="text-xs text-slate-700 leading-relaxed bg-white/80 rounded-xl border border-amber-200/50 px-3.5 py-2.5 break-keep">
+              말씀카드의 QR을 찍거나 폰에 저장된 사진을 불러오면 홈 화면에 내
+              말씀이 늘 고정됩니다.
             </p>
             <div className="flex flex-col gap-2">
               <Button
                 variant="primary"
+                tone="sunshine"
                 size="primary"
                 fullWidth
                 onClick={() => setQrOpen(true)}
@@ -213,12 +211,13 @@ export function VerseHeroCard({
                 <span>말씀카드 QR 찍기</span>
               </Button>
               <Button
-                variant="secondary"
+                variant="outline"
                 size="secondary"
                 fullWidth
                 onClick={() => fileInputRef.current?.click()}
+                className="bg-white/90"
               >
-                <ImageIcon className="w-4 h-4" />
+                <ImageIcon className="w-4 h-4 text-orange-500" />
                 <span>저장된 말씀카드 불러오기</span>
               </Button>
             </div>

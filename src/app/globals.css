@@ -7,17 +7,32 @@
   --font-mono: "Pretendard Variable", "Pretendard", "Noto Sans KR",
     "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
+
+  /* 1단계 전면 상향 타이포그래피 (새 기본 17.5px / 새 더크게 20px 기준 rem 연동) */
+  --text-xs: 0.84rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.94rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.14rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.28rem;
+  --text-xl--line-height: 1.35;
 }
 
 :root {
-  --yoram-font-base: 16px;
-  --yoram-surface: #f8fafc;
-  --yoram-primary: #0f766e;
-  --yoram-primary-soft: #f0fdfa;
+  /* 새 기본 글씨: 기존 큰글씨 수준(17.5px)으로 전면 상향 */
+  --yoram-font-base: 17.5px;
+  --yoram-surface: #fffdf7;
+  --yoram-outer-bg: #fbf6ec;
+  --yoram-primary: #f97316;
+  --yoram-primary-soft: #fff7ed;
 }
 
 html[data-font-scale="large"] {
-  --yoram-font-base: 18.5px;
+  /* 새 더 큰 글씨: 어르신 특대 모드(20px, 125%) */
+  --yoram-font-base: 20px;
 }
 
 @layer base {
@@ -25,7 +40,7 @@ html[data-font-scale="large"] {
     font-family: var(--font-sans);
     font-size: var(--yoram-font-base);
     background-color: var(--yoram-surface);
-    color: #0f172a;
+    color: #1e293b;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
@@ -35,11 +50,12 @@ html[data-font-scale="large"] {
   }
 
   body {
-    background-color: #eef2f6;
-    color: #0f172a;
-    line-height: 1.5;
+    background-color: var(--yoram-outer-bg);
+    color: #1e293b;
+    line-height: 1.55;
     overflow-x: hidden;
     margin: 0;
+    word-break: keep-all;
   }
 
   input,
@@ -50,11 +66,38 @@ html[data-font-scale="large"] {
   }
 }
 
-/* 모바일 하단 안전영역 및 스크롤바 정돈 */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* 공지 띠배너 느린 전광판 흐름 애니메이션 */
+@keyframes yoram-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.yoram-marquee-track {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+  animation: yoram-marquee var(--marquee-duration, 24s) linear infinite;
+}
+
+.yoram-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yoram-marquee-track {
+    animation: none;
+  }
 }

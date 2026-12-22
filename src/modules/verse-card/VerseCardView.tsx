@@ -149,19 +149,18 @@ export function VerseCardView() {
 
       <div className="space-y-4">
         {feedback && (
-          <div className="rounded-2xl bg-teal-50 border border-teal-200/80 px-4 py-2.5 text-xs font-semibold text-teal-900 flex items-center gap-2">
-            <Check className="w-4 h-4 text-teal-700 shrink-0" />
+          <div className="rounded-2xl bg-amber-50 border border-amber-200/80 px-4 py-2.5 text-xs font-bold text-amber-950 flex items-center gap-2">
+            <Check className="w-4 h-4 text-orange-500 shrink-0" />
             <span>{feedback}</span>
           </div>
         )}
 
         {loading ? (
-          <Card className="h-72 animate-pulse bg-slate-100" />
+          <Card className="h-72 animate-pulse bg-amber-50/50" />
         ) : stored && previewUrl ? (
           <>
-            {/* 저장된 말씀카드 원본 미리보기 */}
-            <Card noPadding className="overflow-hidden">
-              <div className="bg-slate-100/70 p-3 flex items-center justify-center">
+            <Card noPadding className="overflow-hidden border-amber-200/70">
+              <div className="bg-amber-50/50 p-3 flex items-center justify-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={previewUrl}
@@ -169,9 +168,9 @@ export function VerseCardView() {
                   className="w-full max-h-[62dvh] object-contain rounded-xl shadow-xs bg-white"
                 />
               </div>
-              <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <Badge tone="teal">
+              <div className="px-4 py-3 border-t border-amber-100 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Badge tone="sunshine">
                     {stored.source === "qr" ? "QR 등록" : "갤러리 등록"}
                   </Badge>
                   {savedDateLabel && (
@@ -180,23 +179,22 @@ export function VerseCardView() {
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] text-slate-400 whitespace-nowrap">
-                  내 폰 로컬 보관
+                <span className="text-xs text-slate-400 whitespace-nowrap">
+                  내 폰 보관
                 </span>
               </div>
             </Card>
 
-            {/* 배경화면 맞춤 저장 핵심 CTA */}
-            <Card className="space-y-3">
+            <Card pastel="sunshine" className="space-y-3">
               <div className="flex items-start gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                <span className="w-10 h-10 rounded-xl bg-white text-orange-500 shadow-2xs flex items-center justify-center shrink-0">
                   <Smartphone className="w-5 h-5" />
                 </span>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">
+                  <h2 className="text-base font-bold text-slate-900">
                     잠금화면 · 배경화면 맞춤 저장
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                  <p className="text-xs text-slate-600 mt-0.5 leading-relaxed break-keep">
                     스마트폰 상단 시계와 날짜가 말씀을 가리지 않도록 상단 여백을
                     확보한 고화질 9:19.5(1170×2535) 이미지로 만들어 드립니다.
                   </p>
@@ -205,6 +203,7 @@ export function VerseCardView() {
 
               <Button
                 variant="primary"
+                tone="sunshine"
                 size="primary"
                 fullWidth
                 disabled={wallpaperLoading}
@@ -224,19 +223,17 @@ export function VerseCardView() {
               </Button>
             </Card>
 
-            {/* 교체 · 삭제 액션 */}
             <Card className="space-y-2.5">
-              <p className="text-xs font-semibold text-slate-600">
-                말씀카드 관리
-              </p>
+              <p className="text-xs font-bold text-slate-700">말씀카드 관리</p>
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   variant="secondary"
+                  tone="sunshine"
                   size="secondary"
                   fullWidth
                   onClick={() => setQrOpen(true)}
                 >
-                  <Camera className="w-3.5 h-3.5" />
+                  <Camera className="w-4 h-4" />
                   <span>QR 다시 찍기</span>
                 </Button>
                 <Button
@@ -245,7 +242,7 @@ export function VerseCardView() {
                   fullWidth
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  <ImageIcon className="w-3.5 h-3.5" />
+                  <ImageIcon className="w-4 h-4" />
                   <span>갤러리 교체</span>
                 </Button>
               </div>
@@ -255,21 +252,21 @@ export function VerseCardView() {
                 fullWidth
                 onClick={() => setDeleteConfirmOpen(true)}
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4" />
                 <span>보관된 말씀카드 삭제</span>
               </Button>
             </Card>
           </>
         ) : (
-          <Card className="text-center py-8 space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-teal-50 text-teal-700 mx-auto flex items-center justify-center">
+          <Card pastel="sunshine" className="text-center py-8 space-y-4">
+            <div className="w-14 h-14 rounded-2xl bg-white text-orange-500 shadow-2xs mx-auto flex items-center justify-center">
               <BookOpen className="w-7 h-7" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-lg font-bold text-slate-900">
                 아직 등록된 말씀카드가 없어요
               </h2>
-              <p className="text-xs text-slate-500 leading-relaxed max-w-[280px] mx-auto">
+              <p className="text-xs text-slate-600 leading-relaxed max-w-[300px] mx-auto break-keep">
                 인쇄된 말씀카드의 QR을 찍거나 폰 갤러리에서 사진을 불러오면
                 교회 서버를 쓰지 않고 내 폰에 안전하게 보관됩니다.
               </p>
@@ -277,6 +274,7 @@ export function VerseCardView() {
             <div className="space-y-2 pt-2">
               <Button
                 variant="primary"
+                tone="sunshine"
                 size="primary"
                 fullWidth
                 onClick={() => setQrOpen(true)}
@@ -285,12 +283,13 @@ export function VerseCardView() {
                 <span>말씀카드 QR 찍기</span>
               </Button>
               <Button
-                variant="secondary"
+                variant="outline"
                 size="primary"
                 fullWidth
                 onClick={() => fileInputRef.current?.click()}
+                className="bg-white/90"
               >
-                <ImageIcon className="w-4 h-4" />
+                <ImageIcon className="w-4 h-4 text-orange-500" />
                 <span>저장된 말씀카드 불러오기</span>
               </Button>
             </div>
@@ -298,7 +297,6 @@ export function VerseCardView() {
         )}
       </div>
 
-      {/* QR 스캐너 시트 */}
       <VerseQrScannerModal
         open={qrOpen}
         onClose={() => setQrOpen(false)}
@@ -309,7 +307,6 @@ export function VerseCardView() {
         onPickGallery={() => fileInputRef.current?.click()}
       />
 
-      {/* 9:19.5 배경화면 미리보기 & 다운로드 시트 */}
       <BottomSheet
         open={Boolean(wallpaperPreviewUrl)}
         onClose={() => {
@@ -322,6 +319,7 @@ export function VerseCardView() {
         footer={
           <Button
             variant="primary"
+            tone="sunshine"
             size="primary"
             fullWidth
             onClick={handleDownloadWallpaper}
@@ -340,17 +338,16 @@ export function VerseCardView() {
                 alt="스마트폰 배경화면 미리보기"
                 className="w-full h-full object-cover"
               />
-              {/* 잠금화면 시계 위치 가이드 오버레이 */}
               <div className="pointer-events-none absolute top-5 inset-x-0 text-center">
-                <p className="text-[10px] font-semibold text-slate-600/70">
-                  시계 · 날짜 표시 영역
+                <p className="text-xs font-semibold text-slate-600/70">
+                  시계 영역
                 </p>
-                <p className="text-2xl font-bold text-slate-700/60 tabular-nums leading-tight">
+                <p className="text-xl font-bold text-slate-700/60 tabular-nums leading-tight">
                   11:00
                 </p>
               </div>
             </div>
-            <p className="text-[11px] text-slate-500 text-center leading-relaxed">
+            <p className="text-xs text-slate-500 text-center leading-relaxed">
               아이폰에서는 다운로드 후 &lsquo;사진에 저장&rsquo;을 누르거나
               이미지를 길게 눌러 저장할 수 있습니다.
             </p>
@@ -358,7 +355,6 @@ export function VerseCardView() {
         )}
       </BottomSheet>
 
-      {/* 삭제 확인 시트 */}
       <BottomSheet
         open={deleteConfirmOpen}
         onClose={() => setDeleteConfirmOpen(false)}

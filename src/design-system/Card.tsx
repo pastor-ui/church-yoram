@@ -1,32 +1,33 @@
 import React from "react";
-import { DS_TOKENS } from "./tokens";
+import { PASTEL_CARD_CLASSES, type PastelCardTheme } from "./tokens";
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   slim?: boolean;
   interactive?: boolean;
   noPadding?: boolean;
+  pastel?: PastelCardTheme;
 }
 
 export function Card({
   slim = false,
   interactive = false,
   noPadding = false,
+  pastel = "white",
   className = "",
   children,
   ...rest
 }: CardProps) {
-  const base = noPadding
-    ? "rounded-2xl bg-white border border-slate-200/80 shadow-xs"
-    : slim
-      ? DS_TOKENS.slimCard
-      : DS_TOKENS.card;
+  const theme = PASTEL_CARD_CLASSES[pastel];
+  const pad = noPadding ? "" : slim ? "px-3.5 py-2.5" : "p-4";
 
   return (
     <div
       className={[
-        base,
+        "rounded-2xl border shadow-xs",
+        theme.surface,
+        pad,
         interactive
-          ? "transition-all active:scale-[0.99] hover:border-teal-300/90 hover:shadow-sm cursor-pointer"
+          ? "transition-all active:scale-[0.99] hover:shadow-sm cursor-pointer"
           : "",
         className,
       ]

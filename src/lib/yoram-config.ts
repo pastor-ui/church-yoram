@@ -2,8 +2,11 @@ import { getSupabaseClient } from "./supabase";
 import {
   DEFAULT_YORAM_CARDS,
   DEFAULT_YORAM_PUBLIC_SETTINGS,
+  parseBulletinSplitConfig,
   type YoramBootstrapData,
   type YoramBulletin,
+  type YoramBulletinCoverSheet,
+  type YoramBulletinSplitMode,
   type YoramCard,
   type YoramPublicSettings,
   type YoramYoutubeChannel,
@@ -15,7 +18,10 @@ const DEFAULT_GROUP_LABEL = "목장";
 function normalizeYoutubeChannels(raw: unknown): YoramYoutubeChannel[] {
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((item): item is Record<string, unknown> => !!item && typeof item === "object")
+    .filter(
+      (item): item is Record<string, unknown> =>
+        Boolean(item && typeof item === "object")
+    )
     .map((item, idx) => ({
       id: typeof item.id === "string" && item.id ? item.id : `yt-${idx}`,
       title: typeof item.title === "string" ? item.title : "",
@@ -23,13 +29,52 @@ function normalizeYoutubeChannels(raw: unknown): YoramYoutubeChannel[] {
       url: typeof item.url === "string" ? item.url : "",
       icon: typeof item.icon === "string" ? item.icon : "youtube",
       enabled: typeof item.enabled === "boolean" ? item.enabled : true,
-      sort_order: typeof item.sort_order === "number" ? item.sort_order : idx * 10,
+      sort_order:
+        typeof item.sort_order === "number" ? item.sort_order : idx * 10,
     }))
     .sort((a, b) => a.sort_order - b.sort_order);
 }
 
-function normalizeSettings(raw: Record<string, unknown> | null): YoramPublicSettings {
-  if (!raw) return DEFAULT_YORAM_PUBLIC_SETTINGS;
+/** page_urls 컬럼 정규화 (배열 · 단일 URL 문자열 · JSON 문자열 모두 호환) */
+export function normalizeBulletinPageUrls(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.filter(
+      (u: unknown): u is string => typeof u === "string" && u.trim() !== ""
+    );
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed.filter(
+            (u: unknown): u is string =>
+              typeof u === "string" && u.trim() !== ""
+          );
+        }
+      } catch {
+        // fall through
+      }
+    }
+    return [trimmed];
+  }
+  return [];
+}
+
+function normalizeSettings(
+  raw: Record<string, unknown> | null,
+  bulletinCard?: Pick<YoramCard, "link_url"> | null
+): YoramPublicSettings {
+  if (!raw) {
+    const fallbackSplit = parseBulletinSplitConfig(bulletinCard, false);
+    return {
+      ...DEFAULT_YORAM_PUBLIC_SETTINGS,
+      bulletin_split_mode: fallbackSplit.splitMode,
+      bulletin_cover_sheet: fallbackSplit.coverSheet,
+    };
+  }
 
   const layout =
     raw.youtube_layout === "row" ||
@@ -41,12 +86,34 @@ function normalizeSettings(raw: Record<string, unknown> | null): YoramPublicSett
   const bulletinSource =
     raw.bulletin_source === "direct_upload" ? "direct_upload" : "google_drive";
 
+  const legacySplitSpread = Boolean(raw.bulletin_split_spread);
+  const parsedFromCard = parseBulletinSplitConfig(
+    bulletinCard,
+    legacySplitSpread
+  );
+  const splitMode: YoramBulletinSplitMode =
+    raw.bulletin_split_mode === "single" ||
+    raw.bulletin_split_mode === "split2" ||
+    raw.bulletin_split_mode === "fold3_booklet"
+      ? raw.bulletin_split_mode
+      : parsedFromCard.splitMode;
+  const coverSheet: YoramBulletinCoverSheet =
+    raw.bulletin_cover_sheet === 2 || raw.bulletin_cover_sheet === 1
+      ? raw.bulletin_cover_sheet
+      : parsedFromCard.coverSheet;
+
+  // notice_banner_enabled / notice_enabled 양쪽 호환 보장
+  const noticeEnabled = Boolean(
+    raw.notice_banner_enabled ?? raw.notice_enabled ?? false
+  );
+  const noticeTextRaw = raw.notice_banner_text ?? raw.notice_text ?? "";
+  const noticeText = typeof noticeTextRaw === "string" ? noticeTextRaw : "";
+
   return {
     id: typeof raw.id === "number" ? raw.id : 1,
     enabled: typeof raw.enabled === "boolean" ? raw.enabled : true,
-    notice_banner_enabled: Boolean(raw.notice_banner_enabled),
-    notice_banner_text:
-      typeof raw.notice_banner_text === "string" ? raw.notice_banner_text : "",
+    notice_banner_enabled: noticeEnabled,
+    notice_banner_text: noticeText,
     youtube_layout: layout,
     youtube_channels: normalizeYoutubeChannels(raw.youtube_channels),
     bulletin_source: bulletinSource,
@@ -54,9 +121,12 @@ function normalizeSettings(raw: Record<string, unknown> | null): YoramPublicSett
       typeof raw.bulletin_drive_folder_id === "string"
         ? raw.bulletin_drive_folder_id
         : "",
-    bulletin_split_spread: Boolean(raw.bulletin_split_spread),
+    bulletin_split_spread: splitMode === "split2" || legacySplitSpread,
+    bulletin_split_mode: splitMode,
+    bulletin_cover_sheet: coverSheet,
     bulletin_keep_weeks:
-      typeof raw.bulletin_keep_weeks === "number" && raw.bulletin_keep_weeks >= 1
+      typeof raw.bulletin_keep_weeks === "number" &&
+      raw.bulletin_keep_weeks >= 1
         ? raw.bulletin_keep_weeks
         : 5,
     bible_reading_url_template:
@@ -69,7 +139,9 @@ function normalizeSettings(raw: Record<string, unknown> | null): YoramPublicSett
         ? raw.bible_audio_url
         : DEFAULT_YORAM_PUBLIC_SETTINGS.bible_audio_url,
     bible_plan_enabled:
-      typeof raw.bible_plan_enabled === "boolean" ? raw.bible_plan_enabled : true,
+      typeof raw.bible_plan_enabled === "boolean"
+        ? raw.bible_plan_enabled
+        : true,
     bible_plan_year:
       typeof raw.bible_plan_year === "number" ? raw.bible_plan_year : 2027,
     homepage_url: typeof raw.homepage_url === "string" ? raw.homepage_url : "",
@@ -83,14 +155,14 @@ function normalizeSettings(raw: Record<string, unknown> | null): YoramPublicSett
       typeof raw.offering_account_holder === "string"
         ? raw.offering_account_holder
         : "",
-    offering_note: typeof raw.offering_note === "string" ? raw.offering_note : "",
+    offering_note:
+      typeof raw.offering_note === "string" ? raw.offering_note : "",
     updated_at: typeof raw.updated_at === "string" ? raw.updated_at : undefined,
   };
 }
 
 /**
  * 공개 설정(yoram_public_settings), 카드(yoram_cards), 교회명을 로드합니다.
- * - Supabase 미연결 또는 yoram_addon.sql 미적용 시에도 깨지지 않고 안전한 범용 폴백을 반환합니다.
  */
 export async function loadYoramConfig(): Promise<YoramBootstrapData> {
   const envChurchName = process.env.NEXT_PUBLIC_CHURCH_NAME?.trim();
@@ -108,7 +180,7 @@ export async function loadYoramConfig(): Promise<YoramBootstrapData> {
   }
 
   try {
-    const [settingsRes, cardsRes] = await Promise.all([
+    const [settingsRes, allCardsRes] = await Promise.all([
       supabase
         .from("yoram_public_settings")
         .select("*")
@@ -117,12 +189,11 @@ export async function loadYoramConfig(): Promise<YoramBootstrapData> {
       supabase
         .from("yoram_cards")
         .select("*")
-        .eq("enabled", true)
         .order("sort_order", { ascending: true })
         .order("card_key", { ascending: true }),
     ]);
 
-    const hasDbError = Boolean(settingsRes.error) && Boolean(cardsRes.error);
+    const hasDbError = Boolean(settingsRes.error) && Boolean(allCardsRes.error);
     if (hasDbError) {
       return {
         churchName: baseChurchName,
@@ -133,19 +204,25 @@ export async function loadYoramConfig(): Promise<YoramBootstrapData> {
       };
     }
 
-    const settings = settingsRes.error
-      ? DEFAULT_YORAM_PUBLIC_SETTINGS
-      : normalizeSettings(settingsRes.data as Record<string, unknown> | null);
-
-    const cards: YoramCard[] =
-      cardsRes.error || !Array.isArray(cardsRes.data)
+    const allCards: YoramCard[] =
+      allCardsRes.error || !Array.isArray(allCardsRes.data)
         ? DEFAULT_YORAM_CARDS
-        : (cardsRes.data as YoramCard[]);
+        : (allCardsRes.data as YoramCard[]);
+
+    // bulletin 카드가 홈에서 꺼져 있더라도 /bulletin 페이지에서 분할 메타(splitMode · coverSheet)를 읽을 수 있게 전체 목록에서 조회
+    const bulletinCard = allCards.find((c) => c.card_key === "bulletin");
+    const enabledCards = allCards.filter((c) => c.enabled);
+
+    const settings = settingsRes.error
+      ? normalizeSettings(null, bulletinCard)
+      : normalizeSettings(
+          settingsRes.data as Record<string, unknown> | null,
+          bulletinCard
+        );
 
     let churchName = baseChurchName;
     let groupLabel = DEFAULT_GROUP_LABEL;
 
-    // 서버 환경에서만 선택적으로 church_settings 조회 시도 (미존재·권한 제한 시 조용히 폴백)
     if (typeof window === "undefined") {
       try {
         const churchRes = await supabase
@@ -154,7 +231,11 @@ export async function loadYoramConfig(): Promise<YoramBootstrapData> {
           .limit(1)
           .maybeSingle();
 
-        if (!churchRes.error && churchRes.data && typeof churchRes.data === "object") {
+        if (
+          !churchRes.error &&
+          churchRes.data &&
+          typeof churchRes.data === "object"
+        ) {
           const row = churchRes.data as Record<string, unknown>;
           const dbChurchName =
             (typeof row.church_name === "string" && row.church_name.trim()) ||
@@ -172,12 +253,11 @@ export async function loadYoramConfig(): Promise<YoramBootstrapData> {
           if (dbGroupLabel) groupLabel = dbGroupLabel;
         }
       } catch {
-        // church_settings 뷰/테이블이 없는 배포본에서는 정상적으로 기본값 유지
+        // church_settings 미존재 시 기본값 유지
       }
     }
 
-    // yoram_cards 의 group_care 카드 제목에 사용자 지정 소그룹 호칭이 있다면 반영
-    const groupCard = cards.find((c) => c.card_key === "group_care");
+    const groupCard = allCards.find((c) => c.card_key === "group_care");
     if (groupCard && groupLabel === DEFAULT_GROUP_LABEL) {
       const m = groupCard.title.match(/^([가-힣A-Za-z0-9]+)\s*돌봄/);
       if (m?.[1]) groupLabel = m[1];
@@ -187,7 +267,7 @@ export async function loadYoramConfig(): Promise<YoramBootstrapData> {
       churchName,
       groupLabel,
       settings,
-      cards,
+      cards: enabledCards,
       isFallback: false,
     };
   } catch {
@@ -223,9 +303,7 @@ export async function loadDirectBulletins(
       id: String(row.id),
       bulletin_date: String(row.bulletin_date),
       title: typeof row.title === "string" ? row.title : "",
-      page_urls: Array.isArray(row.page_urls)
-        ? row.page_urls.filter((u): u is string => typeof u === "string")
-        : [],
+      page_urls: normalizeBulletinPageUrls(row.page_urls),
       created_at: String(row.created_at),
     }));
   } catch {

@@ -31,7 +31,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0F766E",
+  themeColor: "#FFFDF7",
 };
 
 const FONT_SCALE_INIT_SCRIPT = `(function(){try{var v=localStorage.getItem('yoram-font-scale');document.documentElement.dataset.fontScale=(v==='large'?'large':'normal');}catch(e){}})();`;

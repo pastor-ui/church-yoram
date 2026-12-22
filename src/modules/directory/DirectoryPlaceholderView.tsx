@@ -79,7 +79,7 @@ export function DirectoryPlaceholderView() {
                 className="rounded-xl bg-slate-50 border border-dashed border-slate-200 px-2 py-3 text-center space-y-1"
               >
                 <p className="text-xs font-semibold text-slate-400">성도명</p>
-                <p className="text-[11px] text-slate-400 tabular-nums">
+                <p className="text-xs text-slate-400 tabular-nums">
                   {currentMonth}월 -일
                 </p>
               </div>

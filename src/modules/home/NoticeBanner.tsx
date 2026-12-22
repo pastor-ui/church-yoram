@@ -57,6 +57,16 @@ export function NoticeBanner({ text }: NoticeBannerProps) {
             <div
               ref={containerRef}
               className="relative overflow-hidden py-0.5"
+              style={
+                isOverflowing
+                  ? {
+                      maskImage:
+                        "linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent)",
+                      WebkitMaskImage:
+                        "linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent)",
+                    }
+                  : undefined
+              }
             >
               {/* 숨김 폭 측정 요소 */}
               <span
@@ -76,8 +86,8 @@ export function NoticeBanner({ text }: NoticeBannerProps) {
                     } as React.CSSProperties
                   }
                 >
-                  <span className="pr-12">{cleanText}</span>
-                  <span className="pr-12" aria-hidden="true">
+                  <span className="pl-3 pr-10">{cleanText}</span>
+                  <span className="pl-3 pr-10" aria-hidden="true">
                     {cleanText}
                   </span>
                 </div>

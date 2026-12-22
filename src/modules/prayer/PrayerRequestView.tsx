@@ -156,53 +156,50 @@ export function PrayerRequestView({
   return (
     <AppShell title="실시간 기도요청" backHref="/">
       {!ready ? (
-        <Card className="h-44 animate-pulse bg-orange-50/50" />
+        <Card className="h-44 animate-pulse bg-ground" />
       ) : !isAuthenticated || !member ? (
         <MemberAuthCard
           title="실시간 기도요청"
           description="교인 간편 인증 후 담임목사님과 담당 리더에게 기도 제목을 안전하게 전달하실 수 있습니다."
-          pastel="apricot"
-          tone="apricot"
         />
       ) : (
         <div className="space-y-4">
           {submittedNotice && (
-            <Card pastel="mint" className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+            <Card className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
               <div className="space-y-0.5">
-                <p className="text-sm font-bold text-emerald-950">
+                <p className="text-sm font-bold text-primary">
                   기도요청이 안전하게 전달되었습니다
                 </p>
-                <p className="text-xs text-emerald-900/80 leading-relaxed">
+                <p className="text-sm text-primary leading-relaxed">
                   선택하신 분께 실시간으로 알림이 전송되어 함께 기도합니다.
                 </p>
               </div>
             </Card>
           )}
 
-          {/* 애프리콧 오렌지 테마 기도요청 작성 카드 */}
-          <Card pastel="apricot" className="space-y-4">
+          <Card className="space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-white text-orange-500 shadow-2xs flex items-center justify-center shrink-0">
+                <span className="w-10 h-10 rounded-xl bg-ground text-primary flex items-center justify-center shrink-0">
                   <HeartHandshake className="w-5 h-5" />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-base font-bold text-slate-900 truncate">
+                  <h2 className="text-lg font-bold truncate">
                     기도 제목 남기기
                   </h2>
-                  <p className="text-xs text-slate-600 truncate">
+                  <p className="text-sm text-sub truncate">
                     보내는 분: {member.name}
                     {member.group_name ? ` (${member.group_name})` : ""}
                   </p>
                 </div>
               </div>
-              <Badge tone="whiteSoft">비공개</Badge>
+              <Badge tone="muted">비공개</Badge>
             </div>
 
             <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
               <div className="space-y-2">
-                <p className="text-xs font-bold text-slate-700">
+                <p className="text-sm font-bold text-deep">
                   누구에게 전달할까요?
                 </p>
                 <div
@@ -216,30 +213,30 @@ export function PrayerRequestView({
                     aria-checked={target === "pastor_only"}
                     onClick={() => setTarget("pastor_only")}
                     className={[
-                      "w-full text-left rounded-2xl border p-3.5 transition-all cursor-pointer flex items-start gap-3",
+                      "w-full text-left rounded-[18px] border-3 p-3.5 flex items-start gap-3 active:scale-[0.98] transition-transform",
                       target === "pastor_only"
-                        ? "bg-white border-orange-500 ring-2 ring-orange-400/20 shadow-2xs"
-                        : "bg-white/80 border-orange-200/70 hover:bg-white",
+                        ? "bg-cream border-sun"
+                        : "bg-ground border-transparent",
                     ].join(" ")}
                   >
                     <span
                       className={[
                         "w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5",
                         target === "pastor_only"
-                          ? "border-orange-500"
-                          : "border-slate-300",
+                          ? "border-primary"
+                          : "border-line",
                       ].join(" ")}
                     >
                       {target === "pastor_only" && (
-                        <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-primary" />
                       )}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                        <Shield className="w-4 h-4 text-orange-500 shrink-0" />
-                        <span>🙏 담임목사님께만</span>
+                      <p className="text-base font-bold flex items-center gap-1.5">
+                        <Shield className="w-4 h-4 text-primary shrink-0" />
+                        <span>담임목사님께만</span>
                       </p>
-                      <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                      <p className="text-sm text-sub mt-0.5 leading-relaxed">
                         담임목사님께만 비공개로 전달됩니다.
                       </p>
                     </div>
@@ -251,30 +248,30 @@ export function PrayerRequestView({
                     aria-checked={target === "pastor_and_leader"}
                     onClick={() => setTarget("pastor_and_leader")}
                     className={[
-                      "w-full text-left rounded-2xl border p-3.5 transition-all cursor-pointer flex items-start gap-3",
+                      "w-full text-left rounded-[18px] border-3 p-3.5 flex items-start gap-3 active:scale-[0.98] transition-transform",
                       target === "pastor_and_leader"
-                        ? "bg-white border-orange-500 ring-2 ring-orange-400/20 shadow-2xs"
-                        : "bg-white/80 border-orange-200/70 hover:bg-white",
+                        ? "bg-cream border-sun"
+                        : "bg-ground border-transparent",
                     ].join(" ")}
                   >
                     <span
                       className={[
                         "w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5",
                         target === "pastor_and_leader"
-                          ? "border-orange-500"
-                          : "border-slate-300",
+                          ? "border-primary"
+                          : "border-line",
                       ].join(" ")}
                     >
                       {target === "pastor_and_leader" && (
-                        <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-primary" />
                       )}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                        <Users className="w-4 h-4 text-orange-500 shrink-0" />
-                        <span>🤝 목사님 + {groupLabel} 리더</span>
+                      <p className="text-base font-bold flex items-center gap-1.5">
+                        <Users className="w-4 h-4 text-primary shrink-0" />
+                        <span>목사님과 {groupLabel} 리더</span>
                       </p>
-                      <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                      <p className="text-sm text-sub mt-0.5 leading-relaxed">
                         담임목사님과 소속 {groupLabel} 리더에게 함께 전달됩니다.
                       </p>
                     </div>
@@ -286,11 +283,11 @@ export function PrayerRequestView({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="prayer-content"
-                    className="text-xs font-bold text-slate-700"
+                    className="text-sm font-bold text-deep"
                   >
                     기도 제목
                   </label>
-                  <span className="text-xs text-slate-500 tabular-nums">
+                  <span className="text-sm text-sub tabular-nums">
                     {content.length} / 2000
                   </span>
                 </div>
@@ -302,12 +299,12 @@ export function PrayerRequestView({
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="함께 기도해 주셨으면 하는 내용을 편안하게 적어 주세요."
                   required
-                  className="w-full rounded-xl border border-orange-200/80 bg-white px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 leading-relaxed focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-400/20 resize-none"
+                  className="w-full rounded-2xl border-2 border-line bg-white px-4 py-3 text-base text-deep placeholder:text-sub/70 leading-relaxed focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25 resize-none"
                 />
               </div>
 
               {error && (
-                <div className="rounded-xl bg-rose-50 border border-rose-200/80 px-3.5 py-2.5 text-xs text-rose-800">
+                <div className="rounded-xl bg-danger-soft border border-danger-line/40 px-3.5 py-2.5 text-sm text-danger">
                   {error}
                 </div>
               )}
@@ -315,7 +312,6 @@ export function PrayerRequestView({
               <Button
                 type="submit"
                 variant="primary"
-                tone="apricot"
                 size="primary"
                 fullWidth
                 disabled={submitting || !content.trim()}
@@ -338,10 +334,10 @@ export function PrayerRequestView({
           <Card className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-deep">
                   내가 최근 보낸 기도요청
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-sm text-sub">
                   이 스마트폰에만 보관되는 개인 기록입니다
                 </p>
               </div>
@@ -350,7 +346,7 @@ export function PrayerRequestView({
                   variant="ghost"
                   size="compact"
                   onClick={handleClearHistory}
-                  className="text-slate-400 hover:text-rose-600"
+                  className="text-sub"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span>비우기</span>
@@ -359,7 +355,7 @@ export function PrayerRequestView({
             </div>
 
             {history.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-4">
+              <p className="text-sm text-sub text-center py-4">
                 아직 보낸 기도요청 기록이 없습니다.
               </p>
             ) : (
@@ -367,23 +363,19 @@ export function PrayerRequestView({
                 {history.map((item) => (
                   <li
                     key={item.id}
-                    className="rounded-xl bg-[#FFFDF7] border border-amber-100 p-3 space-y-1.5"
+                    className="rounded-[18px] bg-ground p-3.5 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <Badge
-                        tone={
-                          item.target === "pastor_only" ? "cream" : "apricot"
-                        }
-                      >
+                      <Badge tone="sun">
                         {item.target === "pastor_only"
                           ? "담임목사님께만"
-                          : `목사님 + ${groupLabel} 리더`}
+                          : `목사님과 ${groupLabel} 리더`}
                       </Badge>
-                      <span className="text-xs text-slate-400 tabular-nums">
+                      <span className="text-sm text-sub tabular-nums">
                         {formatDateTime(item.createdAt)}
                       </span>
                     </div>
-                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                    <p className="text-sm text-deep leading-relaxed whitespace-pre-wrap">
                       {item.content}
                     </p>
                   </li>

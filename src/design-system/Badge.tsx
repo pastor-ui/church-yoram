@@ -1,25 +1,30 @@
 import React from "react";
-import { SOFT_TONE_CLASSES, type SoftTone } from "./tokens";
+
+export type BadgeTone = "theme" | "sun" | "muted" | "danger";
+
+const TONE_CLASSES: Record<BadgeTone, string> = {
+  theme: "bg-ground text-primary",
+  sun: "bg-cream text-sun-deep",
+  muted: "bg-ground text-sub",
+  danger: "bg-danger-soft text-danger",
+};
 
 export interface BadgeProps {
-  tone?: SoftTone;
+  tone?: BadgeTone;
   children: React.ReactNode;
   className?: string;
 }
 
 export function Badge({
-  tone = "sunshine",
+  tone = "theme",
   children,
   className = "",
 }: BadgeProps) {
-  const t = SOFT_TONE_CLASSES[tone];
   return (
     <span
       className={[
-        "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap leading-tight",
-        t.bg,
-        t.text,
-        t.border,
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap leading-tight",
+        TONE_CLASSES[tone],
         className,
       ]
         .filter(Boolean)

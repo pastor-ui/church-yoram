@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Calendar, FileText, FolderOpen, Loader2, RefreshCw } from "lucide-react";
-import { AppShell, Badge, Button, Card } from "@/design-system";
+import { Calendar, FolderOpen, Loader2, RefreshCw } from "lucide-react";
+import { AppShell, Button, Card } from "@/design-system";
 import type { YoramBootstrapData, YoramBulletin } from "@/lib/types";
 import { keepIfSame, useFreshConfig } from "@/lib/use-fresh-config";
 import { fetchDirectBulletins } from "@/lib/yoram-config";
@@ -17,14 +17,10 @@ export interface BulletinViewProps {
   directBulletins: YoramBulletin[];
 }
 
-function formatShortDate(isoOrDate: string): string {
-  if (!isoOrDate) return "";
-  const d = new Date(isoOrDate);
-  if (Number.isNaN(d.getTime())) return isoOrDate;
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}.${m}.${day}`;
+/** "2026-12-20" 처럼 날짜만 적힌 이름은 "12월 20일"로 짧게 보여 줍니다. */
+function shortBulletinLabel(label: string): string {
+  const date = label.trim().match(/^\d{4}[-._ ]?(\d{2})[-._ ]?(\d{2})$/);
+  return date ? `${Number(date[1])}월 ${Number(date[2])}일` : label;
 }
 
 export function BulletinView({
@@ -138,31 +134,11 @@ export function BulletinView({
   return (
     <AppShell title="이번주 주보" backHref="/">
       <div className="space-y-3.5">
-        {/* 상단 주보 선택 바 (소프트 라벤더 테마) */}
-        <Card pastel="lavender" slim className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-8 h-8 rounded-xl bg-white text-violet-600 shadow-2xs flex items-center justify-center shrink-0">
-                <FileText className="w-4 h-4" />
-              </span>
-              <span className="text-sm font-bold text-slate-900 truncate">
-                최근 주보 선택
-              </span>
-            </div>
-            <Badge tone="whiteSoft">
-              {settings.bulletin_split_mode === "fold3_booklet"
-                ? "3면 책자순"
-                : settings.bulletin_split_mode === "split2"
-                  ? "2면 분할"
-                  : isDriveMode
-                    ? "드라이브"
-                    : "직접 업로드"}
-            </Badge>
-          </div>
-
+        {/* 주보 날짜 고르기 */}
+        <div role="group" aria-label="주보 날짜 고르기">
           {isDriveMode ? (
             driveBundles.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {driveBundles.map((bundle, idx) => {
                   const active = bundle.id === selectedDriveBundleId;
                   return (
@@ -171,21 +147,21 @@ export function BulletinView({
                       type="button"
                       onClick={() => setSelectedDriveBundleId(bundle.id)}
                       className={[
-                        "min-h-8 px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer",
+                        "min-h-11 px-4 rounded-full text-base font-semibold whitespace-nowrap active:scale-[0.96] transition-transform",
                         active
-                          ? "bg-violet-600 text-white border-violet-600 shadow-xs"
-                          : "bg-white/90 text-slate-700 border-violet-200/70 hover:bg-white",
+                          ? "bg-primary text-white"
+                          : "bg-white text-deep",
                       ].join(" ")}
                     >
                       {idx === 0 ? "최신 · " : ""}
-                      {bundle.label}
+                      {shortBulletinLabel(bundle.label)}
                     </button>
                   );
                 })}
               </div>
             )
           ) : directBulletins.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {directBulletins.map((item, idx) => {
                 const active = item.id === activeDirectBulletin?.id;
                 return (
@@ -194,45 +170,44 @@ export function BulletinView({
                     type="button"
                     onClick={() => setPickedDirectId(item.id)}
                     className={[
-                      "min-h-8 px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer tabular-nums",
+                      "min-h-11 px-4 rounded-full text-base font-semibold whitespace-nowrap active:scale-[0.96] transition-transform",
                       active
-                        ? "bg-violet-600 text-white border-violet-600 shadow-xs"
-                        : "bg-white/90 text-slate-700 border-violet-200/70 hover:bg-white",
+                        ? "bg-primary text-white"
+                        : "bg-white text-deep",
                     ].join(" ")}
                   >
                     {idx === 0 ? "최신 · " : ""}
-                    {item.title || formatShortDate(item.bulletin_date)}
+                    {shortBulletinLabel(item.title || item.bulletin_date)}
                   </button>
                 );
               })}
             </div>
           ) : null}
-        </Card>
+        </div>
 
         {isDriveMode && driveLoading ? (
-          <Card className="py-14 flex flex-col items-center justify-center gap-2.5 text-slate-500">
-            <Loader2 className="w-7 h-7 animate-spin text-violet-600" />
-            <p className="text-xs font-medium">
-              구글 드라이브에서 최근 주보를 확인하는 중입니다…
+          <Card className="py-14 flex flex-col items-center justify-center gap-2.5 text-sub">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm font-medium">
+              주보를 불러오는 중입니다…
             </p>
           </Card>
         ) : isDriveMode && driveGuide ? (
-          <Card pastel="lavender" className="py-10 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-white text-violet-600 mx-auto flex items-center justify-center shadow-2xs">
+          <Card className="py-10 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-ground text-primary mx-auto flex items-center justify-center">
               <FolderOpen className="w-6 h-6" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-bold text-deep">
                 주보 폴더 연결이 필요합니다
               </h2>
-              <p className="text-xs text-slate-600 leading-relaxed max-w-[300px] mx-auto">
+              <p className="text-sm text-sub leading-relaxed max-w-[300px] mx-auto">
                 {driveGuide.message}
               </p>
             </div>
             {!driveGuide.unconfigured && (
               <Button
                 variant="primary"
-                tone="lavender"
                 size="secondary"
                 onClick={() => void fetchDriveList()}
               >
@@ -242,15 +217,15 @@ export function BulletinView({
             )}
           </Card>
         ) : !viewerSource ? (
-          <Card pastel="lavender" className="py-10 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-white text-violet-500 mx-auto flex items-center justify-center shadow-2xs">
+          <Card className="py-10 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-ground text-primary mx-auto flex items-center justify-center">
               <Calendar className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-bold text-deep">
                 등록된 주보가 아직 없습니다
               </h2>
-              <p className="text-xs text-slate-600 leading-relaxed max-w-[290px] mx-auto">
+              <p className="text-sm text-sub leading-relaxed max-w-[290px] mx-auto">
                 {isDriveMode
                   ? "연결된 구글 드라이브 폴더에 PDF 또는 이미지 주보를 올려 주시면 자동으로 표시됩니다."
                   : "관리자 화면의 요람 앱 관리에서 이번 주 주보 이미지를 등록해 주세요."}

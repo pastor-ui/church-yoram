@@ -33,6 +33,21 @@ function formatBirthKorean(mmdd: string | null): string | null {
   return `${m}월 ${d}일`;
 }
 
+const AVATAR_COLORS = [
+  "bg-[#ffe3a0] text-[#7a5200]",
+  "bg-[#cbe6de] text-[#0b5f58]",
+  "bg-[#cde4ef] text-[#1f5b75]",
+  "bg-[#fbd5ca] text-[#8f3420]",
+];
+
+const AVATAR_SIZES = {
+  md: "w-14 h-14 rounded-full text-xl",
+  /** 사진첩: 칸의 위쪽을 가득 채웁니다 */
+  album: "w-full aspect-[9/10] text-3xl",
+  portrait: "w-full aspect-[3/4] rounded-2xl text-3xl",
+};
+
+/** 사진이 없으면 이름 첫 글자를 보여 줍니다 (같은 사람은 늘 같은 색) */
 export function MemberInitialAvatar({
   name,
   photoUrl,
@@ -40,48 +55,28 @@ export function MemberInitialAvatar({
 }: {
   name: string;
   photoUrl: string | null;
-  size?: "sm" | "md" | "portrait";
+  size?: keyof typeof AVATAR_SIZES;
 }) {
-  const initial = name.trim().slice(0, 1) || "성";
-
-  if (size === "portrait") {
-    return (
-      <div className="w-full aspect-[3/4] rounded-2xl overflow-hidden border border-emerald-200/60 bg-emerald-50/80 flex items-center justify-center">
-        {photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={photoUrl}
-            alt={`${name} 프로필 사진`}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <span className="text-xl font-bold text-emerald-700/80 select-none">
-            {initial}
-          </span>
-        )}
-      </div>
-    );
-  }
-
-  const dim =
-    size === "sm"
-      ? "w-11 h-11 rounded-xl text-base"
-      : "w-14 h-14 rounded-2xl text-lg";
+  const colorIndex =
+    [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) %
+    AVATAR_COLORS.length;
   return (
-    <div
-      className={`${dim} overflow-hidden border border-emerald-200/70 bg-emerald-50 text-emerald-700 font-bold flex items-center justify-center shrink-0`}
+    <span
+      className={`${AVATAR_SIZES[size]} ${AVATAR_COLORS[colorIndex]} overflow-hidden font-bold flex items-center justify-center shrink-0`}
     >
       {photoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={photoUrl}
-          alt={`${name} 프로필 사진`}
+          alt=""
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover"
         />
       ) : (
-        <span className="select-none">{initial}</span>
+        <span aria-hidden="true">{name.trim().slice(0, 1) || "성"}</span>
       )}
-    </div>
+    </span>
   );
 }
 
@@ -128,32 +123,30 @@ export function MemberDetailSheet({
 
           <div className="flex-1 min-w-0 space-y-2 pt-0.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-lg font-extrabold text-slate-900">
-                {member.name}
-              </span>
-              {member.position && <Badge tone="mint">{member.position}</Badge>}
-              {isSelf && <Badge tone="sky">본인</Badge>}
+              <span className="text-xl font-bold">{member.name}</span>
+              {member.position && <Badge tone="theme">{member.position}</Badge>}
+              {isSelf && <Badge tone="sun">본인</Badge>}
             </div>
 
             {member.group_name && (
-              <p className="text-xs text-slate-600 flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-emerald-600 shrink-0" />
+              <p className="text-sm text-sub flex items-center gap-1.5">
+                <Users className="w-4 h-4 text-primary shrink-0" />
                 <span>
                   {groupLabel}:{" "}
-                  <strong className="text-slate-800">{member.group_name}</strong>
+                  <strong className="text-deep">{member.group_name}</strong>
                 </span>
               </p>
             )}
 
             {birthKorean && (
-              <p className="text-xs text-slate-600 flex items-center gap-1.5 tabular-nums">
-                <Cake className="w-4 h-4 text-pink-500 shrink-0" />
+              <p className="text-sm text-sub flex items-center gap-1.5 tabular-nums">
+                <Cake className="w-4 h-4 text-primary shrink-0" />
                 <span>생일: {birthKorean}</span>
               </p>
             )}
 
             {displayPhone && (
-              <p className="text-sm font-bold text-slate-800 tabular-nums pt-0.5">
+              <p className="text-lg font-bold tabular-nums pt-0.5">
                 {displayPhone}
               </p>
             )}
@@ -165,13 +158,13 @@ export function MemberDetailSheet({
             href={digits ? `tel:${digits}` : undefined}
             aria-disabled={!digits}
             className={[
-              "min-h-11 rounded-xl px-4 py-2 text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors",
+              "min-h-13 rounded-2xl px-4 py-2 text-base font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-[0.97] transition-transform",
               digits
-                ? "bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs"
-                : "bg-slate-100 text-slate-400 pointer-events-none",
+                ? "bg-primary text-white"
+                : "bg-ground text-sub pointer-events-none",
             ].join(" ")}
           >
-            <Phone className="w-4 h-4 shrink-0" />
+            <Phone className="w-5 h-5 shrink-0" />
             <span>전화걸기</span>
           </a>
 
@@ -179,23 +172,23 @@ export function MemberDetailSheet({
             href={digits ? `sms:${digits}` : undefined}
             aria-disabled={!digits}
             className={[
-              "min-h-11 rounded-xl px-4 py-2 text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors border",
+              "min-h-13 rounded-2xl px-4 py-2 text-base font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-[0.97] transition-transform",
               digits
-                ? "bg-sky-50 text-sky-800 border-sky-200/80 hover:bg-sky-100/80"
-                : "bg-slate-50 text-slate-400 border-slate-200 pointer-events-none",
+                ? "bg-ground text-deep"
+                : "bg-ground text-sub pointer-events-none",
             ].join(" ")}
           >
-            <MessageSquare className="w-4 h-4 shrink-0" />
+            <MessageSquare className="w-5 h-5 shrink-0" />
             <span>문자보내기</span>
           </a>
         </div>
 
         {member.team_names.length > 0 && (
-          <div className="rounded-xl bg-white border border-amber-100 p-3 space-y-2">
-            <p className="text-xs font-semibold text-slate-600">소속 사역팀</p>
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-sub">소속 사역팀</p>
             <div className="flex flex-wrap gap-1.5">
               {member.team_names.map((team) => (
-                <Badge key={team} tone="cream">
+                <Badge key={team} tone="sun">
                   {team}
                 </Badge>
               ))}
@@ -204,10 +197,10 @@ export function MemberDetailSheet({
         )}
 
         {familyMembers.length > 0 && (
-          <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/60 p-3 space-y-2">
-            <p className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
-              <Heart className="w-4 h-4 text-emerald-600" />
-              <span>가족 구성원 (눌러서 바로 보기)</span>
+          <div className="rounded-[18px] bg-ground p-3.5 space-y-2">
+            <p className="text-sm font-semibold text-sub flex items-center gap-1.5">
+              <Heart className="w-4 h-4 text-primary" />
+              <span>가족</span>
             </p>
             <div className="flex flex-wrap gap-1.5">
               {familyMembers.map((fam) => (
@@ -215,11 +208,11 @@ export function MemberDetailSheet({
                   key={fam.id}
                   type="button"
                   onClick={() => onSelectMember(fam)}
-                  className="min-h-9 px-3 py-1 rounded-xl bg-white border border-emerald-200/80 text-xs font-bold text-emerald-900 hover:bg-emerald-50 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                  className="min-h-11 px-3.5 py-1 rounded-[14px] bg-white text-base font-bold inline-flex items-center gap-1 whitespace-nowrap active:scale-[0.97] transition-transform"
                 >
                   <span>{fam.name}</span>
                   {fam.position && (
-                    <span className="font-normal text-slate-500">
+                    <span className="font-normal text-sub">
                       {fam.position}
                     </span>
                   )}

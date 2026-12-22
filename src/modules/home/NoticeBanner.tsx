@@ -41,16 +41,14 @@ export function NoticeBanner({ text }: NoticeBannerProps) {
       type="button"
       onClick={() => setExpanded((v) => !v)}
       aria-expanded={expanded}
-      className="w-full text-left rounded-2xl bg-gradient-to-r from-amber-100/90 via-orange-50/90 to-amber-100/80 border border-amber-200/80 px-3.5 py-2.5 shadow-2xs transition-all active:scale-[0.995] cursor-pointer"
+      className="w-full min-h-12 text-left rounded-2xl bg-cream text-ink px-3.5 py-2 active:brightness-95 cursor-pointer"
     >
-      <div className="flex items-start gap-2">
-        <span className="w-7 h-7 rounded-lg bg-white/90 text-orange-500 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-          <Megaphone className="w-4 h-4" />
-        </span>
+      <div className={`flex gap-2.5 ${expanded ? "items-start" : "items-center"}`}>
+        <Megaphone className="w-5 h-5 text-sun-deep shrink-0" />
 
         <div className="flex-1 min-w-0">
           {expanded ? (
-            <p className="text-sm font-semibold text-amber-950 leading-relaxed whitespace-pre-wrap break-keep">
+            <p className="text-base font-semibold text-ink leading-relaxed whitespace-pre-wrap break-keep">
               {cleanText}
             </p>
           ) : (
@@ -72,14 +70,14 @@ export function NoticeBanner({ text }: NoticeBannerProps) {
               <span
                 ref={measureRef}
                 aria-hidden="true"
-                className="invisible absolute whitespace-nowrap text-sm font-semibold pointer-events-none"
+                className="invisible absolute whitespace-nowrap text-base font-semibold pointer-events-none"
               >
                 {cleanText}
               </span>
 
               {isOverflowing ? (
                 <div
-                  className="yoram-marquee-track text-sm font-semibold text-amber-950"
+                  className="yoram-marquee-track text-base font-semibold text-ink"
                   style={
                     {
                       "--marquee-duration": `${marqueeDurationSec}s`,
@@ -92,7 +90,7 @@ export function NoticeBanner({ text }: NoticeBannerProps) {
                   </span>
                 </div>
               ) : (
-                <p className="text-sm font-semibold text-amber-950 truncate">
+                <p className="text-base font-semibold text-ink truncate">
                   {cleanText}
                 </p>
               )}
@@ -101,7 +99,7 @@ export function NoticeBanner({ text }: NoticeBannerProps) {
         </div>
 
         {(isOverflowing || expanded) && (
-          <span className="shrink-0 inline-flex items-center gap-0.5 text-xs font-bold text-amber-800/85 bg-white/75 rounded-full px-2 py-1 mt-0.5 whitespace-nowrap">
+          <span className="shrink-0 inline-flex items-center gap-0.5 text-sm font-bold text-sun-deep whitespace-nowrap">
             {expanded ? (
               <>
                 <span>접기</span>

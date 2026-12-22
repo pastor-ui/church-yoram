@@ -1,4 +1,3 @@
-export { BirthdaysCompactCard } from "./BirthdaysCompactCard";
+export { BirthdaysBand } from "./BirthdaysBand";
 export { DirectoryView } from "./DirectoryView";
 export { MemberDetailSheet, MemberInitialAvatar } from "./MemberDetailSheet";
-export { DirectoryPlaceholderView } from "./DirectoryPlaceholderView";

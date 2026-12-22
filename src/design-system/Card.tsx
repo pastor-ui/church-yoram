@@ -1,36 +1,33 @@
 import React from "react";
-import { PASTEL_CARD_CLASSES, type PastelCardTheme } from "./tokens";
+
+export type CardTone = "white" | "cream" | "danger";
+
+const TONE_CLASSES: Record<CardTone, string> = {
+  white: "bg-white text-deep",
+  cream: "bg-cream text-ink",
+  danger: "bg-danger-soft text-danger",
+};
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   slim?: boolean;
-  interactive?: boolean;
   noPadding?: boolean;
-  pastel?: PastelCardTheme;
+  /** 카드는 흰색이 기본이고, 안내는 cream, 오류는 danger 를 씁니다. */
+  tone?: CardTone;
 }
 
 export function Card({
   slim = false,
-  interactive = false,
   noPadding = false,
-  pastel = "white",
+  tone = "white",
   className = "",
   children,
   ...rest
 }: CardProps) {
-  const theme = PASTEL_CARD_CLASSES[pastel];
-  const pad = noPadding ? "" : slim ? "px-3.5 py-2.5" : "p-4";
+  const pad = noPadding ? "" : slim ? "px-4 py-3" : "p-[18px]";
 
   return (
     <div
-      className={[
-        "rounded-2xl border shadow-xs",
-        theme.surface,
-        pad,
-        interactive
-          ? "transition-all duration-100 active:scale-[0.97] active:brightness-95 hover:shadow-sm cursor-pointer"
-          : "",
-        className,
-      ]
+      className={["rounded-[22px]", TONE_CLASSES[tone], pad, className]
         .filter(Boolean)
         .join(" ")}
       {...rest}

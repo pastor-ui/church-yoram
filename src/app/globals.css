@@ -1,7 +1,33 @@
 @import "tailwindcss";
 
+@theme inline {
+  /* 말씀카드에서 뽑은 색으로 바뀌는 바탕 색 (값은 아래 :root) */
+  --color-deep: var(--y-deep);
+  --color-mid: var(--y-mid);
+  --color-soft: var(--y-soft);
+  --color-ground: var(--y-ground);
+  --color-primary: var(--y-primary);
+  --color-sub: var(--y-sub);
+  --color-line: var(--y-line);
+  --color-sky: var(--y-sky);
+}
+
 @theme {
-  --font-sans: "Pretendard Variable", "Pretendard", "Noto Sans KR",
+  /* 카드 색과 상관없이 늘 같은 색 */
+  --color-ink: #1b2a20;
+  --color-sun: #ffc845;
+  --color-sun-band: #ffd66b;
+  --color-sun-deep: #7a5200;
+  --color-cream: #fff1cc;
+  --color-road: #f6e3ae;
+  --color-water: #1f6a85;
+  --color-water-light: #3c93b0;
+  --color-leaf: #0f766e;
+  --color-danger: #a3351b;
+  --color-danger-soft: #ffe9df;
+  --color-danger-line: #d9694e;
+
+  --font-sans: var(--font-plex), "Pretendard Variable", "Pretendard", "Noto Sans KR",
     "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
   --font-mono: "Pretendard Variable", "Pretendard", "Noto Sans KR",
@@ -22,16 +48,24 @@
 }
 
 :root {
-  /* 새 기본 글씨: 기존 큰글씨 수준(17.5px)으로 전면 상향 */
   --yoram-font-base: 17.5px;
-  --yoram-surface: #fffdf7;
-  --yoram-outer-bg: #fbf6ec;
-  --yoram-primary: #f97316;
-  --yoram-primary-soft: #fff7ed;
+
+  /* 말씀카드 색: 색상(0~360)과 진하기(0.35~1.25) 두 값만 바뀌고,
+     밝기는 고정이라 어떤 카드에서도 글씨가 같은 정도로 또렷합니다. */
+  --card-h: 183;
+  --card-c: 0.88;
+  --y-deep: oklch(0.34 calc(0.065 * var(--card-c)) var(--card-h));
+  --y-mid: oklch(0.54 calc(0.1 * var(--card-c)) var(--card-h));
+  --y-soft: oklch(0.76 calc(0.09 * var(--card-c)) var(--card-h));
+  --y-ground: oklch(0.95 calc(0.024 * var(--card-c)) var(--card-h));
+  --y-primary: oklch(0.44 calc(0.09 * var(--card-c)) var(--card-h));
+  --y-sub: oklch(0.45 calc(0.035 * var(--card-c)) var(--card-h));
+  --y-line: oklch(0.87 calc(0.03 * var(--card-c)) var(--card-h));
+  --y-sky: oklch(0.9 calc(0.045 * var(--card-c)) var(--card-h));
 }
 
 html[data-font-scale="large"] {
-  /* 새 더 큰 글씨: 어르신 특대 모드(20px, 125%) */
+  /* 더 큰 글씨: 어르신 특대 모드(20px, 125%) */
   --yoram-font-base: 20px;
 }
 
@@ -39,8 +73,8 @@ html[data-font-scale="large"] {
   html {
     font-family: var(--font-sans);
     font-size: var(--yoram-font-base);
-    background-color: var(--yoram-surface);
-    color: #1e293b;
+    background-color: var(--y-ground);
+    color: var(--y-deep);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
@@ -50,8 +84,8 @@ html[data-font-scale="large"] {
   }
 
   body {
-    background-color: var(--yoram-outer-bg);
-    color: #1e293b;
+    background-color: var(--y-ground);
+    color: var(--y-deep);
     line-height: 1.55;
     overflow-x: hidden;
     margin: 0;
@@ -63,6 +97,11 @@ html[data-font-scale="large"] {
   textarea,
   button {
     font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-sun);
+    outline-offset: 2px;
   }
 
   /* 두 번 두드려 확대하기를 기다리지 않고 바로 반응 */

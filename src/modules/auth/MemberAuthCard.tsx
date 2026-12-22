@@ -1,25 +1,20 @@
 "use client";
 
 import React, { useState } from "react";
-import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import {
-  Badge,
   BottomSheet,
   Button,
   Card,
-  type ButtonTone,
-  type PastelCardTheme,
 } from "@/design-system";
 import { formatPhoneAuto, normalizeBirth6 } from "@/lib/yoram-auth";
 import { useYoramAuth } from "./YoramAuthContext";
 
 interface MemberAuthFormProps {
-  tone?: ButtonTone;
   onSuccess?: () => void;
 }
 
 export function MemberAuthForm({
-  tone = "sunshine",
   onSuccess,
 }: MemberAuthFormProps) {
   const { login } = useYoramAuth();
@@ -52,7 +47,7 @@ export function MemberAuthForm({
       <div className="space-y-1">
         <label
           htmlFor="yoram-auth-name"
-          className="block text-xs font-bold text-slate-700"
+          className="block text-sm font-bold text-deep"
         >
           성함
         </label>
@@ -64,14 +59,14 @@ export function MemberAuthForm({
           placeholder="교적에 등록된 이름 (예: 홍길동)"
           autoComplete="name"
           required
-          className="w-full min-h-11 rounded-xl border border-amber-200/80 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-400/20"
+          className="w-full min-h-11 rounded-xl border border-line bg-white px-3.5 py-2 text-sm text-deep placeholder:text-sub/70 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
         />
       </div>
 
       <div className="space-y-1">
         <label
           htmlFor="yoram-auth-phone"
-          className="block text-xs font-bold text-slate-700"
+          className="block text-sm font-bold text-deep"
         >
           휴대폰 번호
         </label>
@@ -84,14 +79,14 @@ export function MemberAuthForm({
           placeholder="010-0000-0000 (하이픈 없이 가능)"
           autoComplete="tel"
           required
-          className="w-full min-h-11 rounded-xl border border-amber-200/80 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 tabular-nums focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-400/20"
+          className="w-full min-h-11 rounded-xl border border-line bg-white px-3.5 py-2 text-sm text-deep placeholder:text-sub/70 tabular-nums focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
         />
       </div>
 
       <div className="space-y-1">
         <label
           htmlFor="yoram-auth-birth6"
-          className="block text-xs font-bold text-slate-700"
+          className="block text-sm font-bold text-deep"
         >
           생년월일 6자리 (YYMMDD)
         </label>
@@ -104,13 +99,13 @@ export function MemberAuthForm({
           onChange={(e) => setBirth6(normalizeBirth6(e.target.value))}
           placeholder="예: 850315"
           required
-          className="w-full min-h-11 rounded-xl border border-amber-200/80 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 tracking-widest tabular-nums focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-400/20"
+          className="w-full min-h-11 rounded-xl border border-line bg-white px-3.5 py-2 text-sm text-deep placeholder:text-sub/70 tracking-widest tabular-nums focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
         />
       </div>
 
       {error && (
-        <div className="rounded-xl bg-rose-50 border border-rose-200/80 px-3.5 py-2.5 flex items-start gap-2 text-xs text-rose-800 leading-relaxed">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+        <div className="rounded-xl bg-danger-soft border border-danger-line/40 px-3.5 py-2.5 flex items-start gap-2 text-sm text-danger leading-relaxed">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-danger" />
           <span>{error}</span>
         </div>
       )}
@@ -118,7 +113,6 @@ export function MemberAuthForm({
       <Button
         type="submit"
         variant="primary"
-        tone={tone}
         size="primary"
         fullWidth
         disabled={submitting}
@@ -136,7 +130,7 @@ export function MemberAuthForm({
         )}
       </Button>
 
-      <p className="text-xs text-slate-500 text-center leading-relaxed break-keep">
+      <p className="text-sm text-sub text-center leading-relaxed break-keep">
         한 번 인증하면 이 스마트폰에서 90일간 자동 유지됩니다.
       </p>
     </form>
@@ -146,38 +140,22 @@ export function MemberAuthForm({
 export interface MemberAuthCardProps {
   title?: string;
   description?: string;
-  pastel?: PastelCardTheme;
-  tone?: ButtonTone;
   onSuccess?: () => void;
 }
 
 export function MemberAuthCard({
   title = "교인 간편 인증이 필요합니다",
   description = "교적에 등록된 이름·휴대폰 번호·생년월일 6자리로 안전하게 본인 확인을 진행해 주세요.",
-  pastel = "sunshine",
-  tone = "sunshine",
   onSuccess,
 }: MemberAuthCardProps) {
   return (
-    <Card pastel={pastel} className="space-y-4">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-10 h-10 rounded-xl bg-white text-orange-500 shadow-2xs flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-5 h-5" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-base font-bold text-slate-900 leading-snug break-keep">
-              {title}
-            </h2>
-            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed break-keep">
-              {description}
-            </p>
-          </div>
-        </div>
-        <Badge tone="whiteSoft">교인 전용</Badge>
+    <Card className="space-y-4">
+      <div>
+        <h2 className="text-xl font-bold leading-snug">{title}</h2>
+        <p className="mt-1 text-base text-sub leading-snug">{description}</p>
       </div>
 
-      <MemberAuthForm tone={tone} onSuccess={onSuccess} />
+      <MemberAuthForm onSuccess={onSuccess} />
     </Card>
   );
 }

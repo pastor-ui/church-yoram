@@ -1,46 +1,67 @@
-# DESIGN_SYSTEM.md — 아침 햇살 크림 + 상큼 멀티 파스텔 디자인 규칙
+# DESIGN_SYSTEM.md — 모바일 요람 디자인 규칙
 
-> **필수 원칙**: 관리자 교적 앱(`church-admin`)의 사무적 슬레이트/진청록 분위기와 완전히 차별화된 **따뜻하고 상큼한 성도용 모바일 요람 디자인**을 유지하며, 모든 페이지와 `src/modules/*` 컴포넌트는 반드시 `src/design-system/`의 공통 컴포넌트와 토큰만 사용합니다.
-
----
-
-## 1. 색상 팔레트 — Morning Sunshine Canvas + Multi-Pastel
-| 영역 / 메뉴 | 파스텔 토큰 (`Card pastel="..."`) | 바탕 · 테두리 · 아이콘 포인트 |
-|---|---|---|
-| 전체 캔버스 (Morning Sunshine) | `#FFFDF7` | 상단 은은한 햇살 그라데이션(`from-amber-50/70 via-[#FFFDF7] to-[#FFFDF7]`), 데스크톱 바깥 배경 `#FBF6EC` |
-| **올 한해의 말씀** (대표 카드 / `/verse`) | `sunshine` | `from-amber-50 via-orange-50/75 to-yellow-50/85 border-amber-200/60`, 메인 CTA 코랄-오렌지 그라데이션(`from-orange-500 to-rose-500`) |
-| **교인 요람** (`/directory`) | `mint` | 리프 민트 `bg-emerald-50/85 border-emerald-200/50`, 흰 아이콘 박스 `text-emerald-600` |
-| **성경읽기 체크** (`/bible`) | `sky` | 스카이 블루 `bg-sky-50/90 border-sky-200/55`, 흰 아이콘 박스 `text-sky-600` |
-| **유튜브 채널** (홈 미디어) | `coral` | 피치 코랄 `bg-rose-50/80 border-rose-200/50`, 흰 아이콘 박스 `text-rose-500` |
-| **이번주 주보** (`/bulletin`) | `lavender` | 소프트 라벤더 `bg-violet-50/85 border-violet-200/55`, 흰 아이콘 박스 `text-violet-600` |
-| **실시간 기도요청** (`/prayer`) | `apricot` | 애프리콧 오렌지 `bg-orange-50/85 border-orange-200/55`, 흰 아이콘 박스 `text-orange-500` |
-| **이번 달 생일 성도** (홈 생일) | `pink` | 블라썸 핑크 `bg-pink-50/80 border-pink-200/50`, 생일자 미니 칩 `bg-white/95 border-pink-200/60`, 날짜 `text-rose-500` |
-| **소그룹 돌봄·출석체크** (`/group-care`) | `aqua` | 아쿠아 민트 `bg-cyan-50/80 border-cyan-200/55`, 흰 아이콘 박스 `text-cyan-600` |
-| **홈페이지 · 헌금 계좌 · 앱 설정** | `white` / `cream` | 웜 화이트 `bg-white border-amber-100/90` + 파스텔 원형 아이콘 |
-| **커스텀 외부 링크 카드** | `CUSTOM_CARD_PASTEL_CYCLE` | `mint → sky → lavender → apricot → pink → aqua → sunshine → coral` 자동 순환 |
+> 모든 화면은 `src/design-system/`의 색 이름과 컴포넌트만 씁니다. 화면마다 색을 따로 정하지 않습니다.
 
 ---
 
-## 2. 1단계 전면 상향된 2단 글자 크기 전역 모드
-- **고정 `px` 깨알 폰트 금지**: 전 모듈에서 `text-[10px]`~`text-[12px]` 대신 `rem` 기반(`text-xs`, `text-sm`, `text-base`, `text-lg`)만 사용하여 배율 전환 시 모든 텍스트가 일괄 확대됩니다.
-- **저장소**: `localStorage` 키 `yoram-font-scale` (`"normal"` | `"large"`).
-- **2단계 배율 (`globals.css`)**:
-  - **새 `기본 글씨` (`normal`, 최초 기본값)**: `html { font-size: 17.5px; }` (`109.375%`) — 본문 `17.5px`, 보조 설명·날짜 최소 `14.7px`, 카드 제목 `20px`.
-  - **새 `더 큰 글씨` (`large`, 어르신 특대)**: `html[data-font-scale="large"] { font-size: 20px; }` (`125%`) — 본문 `20px`, 보조 설명 `16.8px`, 카드 제목 `22.8px`.
-- **가독성 안전장치**: `tabular-nums` 숫자 정렬 고정, `word-break: keep-all`(`break-keep`) 적용, 360px 모바일 화면 가로 넘침 방지.
+## 1. 생각의 중심
+- **말씀카드가 화면을 정합니다.** 성도가 담은 말씀카드에서 색을 뽑아 앱 전체의 바탕 · 머리글 · 단추 색이 따라 바뀝니다.
+- **길을 따라 걷습니다.** 언덕, 길, 양, 교회 그림이 홈과 성경체크를 잇습니다. 길은 올해 읽은 만큼 노랗게 채워집니다.
+- **큰 글씨, 적은 말, 넓은 단추.** 어르신이 한 손으로 쓰는 것을 기준으로 합니다.
 
 ---
 
-## 3. 단일 컴포넌트 규격 (`src/design-system/`)
-- **Button**: 주요 `min-h-11 rounded-xl`, 보조 `min-h-9 rounded-xl`, 컴팩트 `min-h-8 rounded-lg`. 페이지 테마별 `tone`(`sunshine`, `mint`, `sky`, `coral`, `lavender`, `apricot`, `aqua`) 지원.
-- **Card**: `rounded-2xl border shadow-xs p-4` (`slim` 옵션 `px-3.5 py-2.5`, `pastel` 테마 지원).
-- **Badge**: 홈 카드에는 불필요한 `공개` 배지를 두지 않고, `인증`·`리더`만 은은한 반투명 화이트 알약(`tone="whiteSoft"`)으로 통일.
-- **BottomSheet**: `#FFFDF7` 크림 바탕 하단 슬라이드업 시트(`max-w-[480px]`).
+## 2. 색 (`src/app/globals.css`)
+### 카드 색을 따라 바뀌는 색
+| 이름 | 쓰는 곳 |
+|---|---|
+| `deep` | 머리글, 기본 글씨, 진한 카드 |
+| `primary` | 가장 중요한 단추, 아이콘 |
+| `mid` · `soft` · `sky` | 언덕, 물결, 하늘 같은 그림 |
+| `ground` | 화면 바탕, 보조 단추 |
+| `sub` | 설명 글씨 |
+| `line` | 칸을 나누는 선 |
+
+- 바뀌는 값은 `--card-h`(색상)와 `--card-c`(진하기) **둘뿐**이고 밝기는 고정입니다. 그래서 어떤 카드를 담아도 글씨가 똑같이 또렷합니다. 새 색이 필요하면 이 두 값으로 계산한 `oklch()`로 추가합니다.
+- 색을 찾는 곳은 `modules/verse-card/card-look.ts`, 화면에 입히는 곳은 `design-system/card-theme.ts`입니다. 저장 키는 `yoram-card-theme`이며, 화면이 처음 그려지기 전에 적용됩니다.
+
+### 늘 같은 색
+| 이름 | 뜻 |
+|---|---|
+| `sun` | **했음 · 켜짐**: 읽은 날, 출석, 고른 메뉴, 큰 글씨 켜짐 |
+| `cream` | 안내 (공지, 인증 안내) |
+| `danger` · `danger-soft` · `danger-line` | 밀린 날, 오류, 지우기 |
+| `sun-band` | 생일 띠 |
+| `water` · `water-light` | 유튜브 띠 |
+| `road` | 길, 진도 막대의 빈 자리 |
+| `ink` | 노랑 · 크림 위의 글씨 |
+
+`sun`을 장식으로 쓰지 않습니다. 노란색을 보면 "했다"로 읽혀야 합니다. (해 그림과 생일 띠는 예외)
 
 ---
 
-## 4. 공통 `AppShell` 레이아웃 규격
-- **상단 고정 헤더 (`min-h-14`)**: 반투명 크림 글래스(`bg-[#FFFDF7]/90 backdrop-blur-md border-b border-amber-100/80`). 우측 상단에 슬림 알약 토글 버튼(**`가+ 더크게`** / **`가+ 더크게 ON`**) 고정.
-- **카카오톡 인앱 브라우저 탈출 배너**: `KAKAOTALK` User-Agent 감지 시 외부 브라우저(크롬/사파리) 이동 안내 노출.
-- **하단 고정 4칸 탭바 (`min-h-16` + `pb-safe`)**:
-  - **`홈`**(코랄/오렌지) · **`교인요람`**(민트 그린) · **`성경체크`**(스카이 블루) · **`내정보`**(소프트 라벤더) 탭별 고유 활성 포인트 컬러 적용.
+## 3. 글씨
+- 글꼴은 IBM Plex Sans KR(400 · 600 · 700)이고 `app/layout.tsx`에서 불러옵니다.
+- 크기는 `rem`만 씁니다. 고정 `px` 글씨는 큰 글씨 모드에서 커지지 않습니다.
+- 저장 키 `yoram-font-scale`: 기본 `17.5px`, 큰 글씨 `20px`.
+- 본문은 `text-base`, 설명은 `text-sm`, 카드 제목은 `text-lg`~`text-xl`. `text-xs`는 배지에만 씁니다.
+- 낱말이 중간에 끊기지 않도록 `word-break: keep-all`이 전체에 걸려 있습니다.
+
+---
+
+## 4. 컴포넌트
+- **Card**: 흰색, 모서리 22px, 테두리와 그림자 없음. 안내는 `tone="cream"`, 오류는 `tone="danger"`.
+- **Button**: `primary` 높이 3.25rem, `secondary` 2.75rem, `compact` 2.5rem. 한 화면에서 `variant="primary"`는 가장 중요한 일 하나에만 씁니다.
+- **Badge**: `theme` · `sun` · `muted` · `danger`.
+- **BottomSheet**: 짧은 입력과 선택. **Toast**: 하단 메뉴 위에 잠깐 뜨는 결과 안내.
+- **그림**: `illustrations.tsx`에 모여 있습니다. 장식이므로 모두 `aria-hidden`이고, 카드 색을 따르는 부분은 `var(--y-*)`를 씁니다.
+- 누를 수 있는 것은 모두 최소 44px이고 `active:scale-*`로 바로 눌린 느낌을 줍니다.
+
+---
+
+## 5. 화면 틀 (`AppShell`)
+- 머리글: `deep` 바탕, 교회 표지와 이름(홈) 또는 뒤로 가기와 제목, `가+ 크게` 단추.
+- 하단 메뉴 4칸: 홈 · 교인요람 · 성경체크 · 내정보. 지금 화면은 노란 알약으로 표시합니다.
+- 화면 끝까지 그림이나 색을 채우는 화면(홈 · 교인요람 · 성경체크)은 `flush`를 켜고 여백을 직접 줍니다.
+- 색 띠(유튜브 · 생일)는 저마다 위쪽 물결을 가지고 있어서, 관리자가 메뉴를 꺼도 모양이 깨지지 않습니다.
+- 확인할 크기: 너비 320 · 360 · 390 · 480px, 기본 글씨와 큰 글씨 모두.

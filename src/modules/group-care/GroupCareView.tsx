@@ -4,11 +4,9 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   Check,
-  ClipboardCheck,
   Crown,
   HandHeart,
   Loader2,
-  Lock,
   LogOut,
   MessageSquare,
   Phone,
@@ -100,17 +98,17 @@ function OneLineReportInput({
           }
         }}
         placeholder={placeholder}
-        className="w-full min-h-10 rounded-xl border border-cyan-200/80 bg-[#FFFDF7] focus:bg-white pl-3 pr-16 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-600"
+        className="w-full min-h-11 rounded-xl border border-line bg-white focus:bg-white pl-3 pr-16 py-2 text-sm text-deep placeholder:text-sub/70 focus:outline-none focus:border-primary"
       />
       {saving ? (
-        <Loader2 className="w-4 h-4 animate-spin text-cyan-600 absolute right-3 top-1/2 -translate-y-1/2" />
+        <Loader2 className="w-4 h-4 animate-spin text-primary absolute right-3 top-1/2 -translate-y-1/2" />
       ) : savedFlash ? (
-        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-700 inline-flex items-center gap-0.5">
+        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-primary inline-flex items-center gap-0.5">
           <Check className="w-3.5 h-3.5" />
           저장됨
         </span>
       ) : value.trim() ? (
-        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-sub">
           보고됨
         </span>
       ) : null}
@@ -396,17 +394,17 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
   return (
     <AppShell title={title} backHref="/">
       {authChecking ? (
-        <Card className="py-12 flex flex-col items-center justify-center gap-2 text-slate-500">
-          <Loader2 className="w-6 h-6 animate-spin text-cyan-600" />
-          <p className="text-xs">리더 인증 상태를 확인하는 중입니다…</p>
+        <Card className="py-12 flex flex-col items-center justify-center gap-2 text-sub">
+          <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          <p className="text-sm">리더 인증 상태를 확인하는 중입니다…</p>
         </Card>
       ) : !profile ? (
         <div className="space-y-4">
           {unauthorizedMsg && (
-            <Card pastel="coral" className="space-y-2.5">
-              <div className="flex items-start gap-2 text-rose-900">
-                <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5 text-rose-600" />
-                <p className="text-xs font-medium leading-relaxed">
+            <Card tone="danger" className="space-y-2.5">
+              <div className="flex items-start gap-2 text-danger">
+                <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5 text-danger" />
+                <p className="text-sm font-medium leading-relaxed">
                   {unauthorizedMsg}
                 </p>
               </div>
@@ -420,34 +418,22 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
             </Card>
           )}
 
-          {/* 아쿠아 민트 테마 리더 로그인 카드 */}
-          <Card pastel="aqua" className="space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-white text-cyan-600 shadow-2xs flex items-center justify-center shrink-0">
-                  <ClipboardCheck className="w-5 h-5" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="text-base font-bold text-slate-900">
-                    {groupLabel} 리더 · 교역자 로그인
-                  </h2>
-                  <p className="text-xs text-slate-600 mt-0.5 leading-relaxed break-keep">
-                    출석 저장 보안을 위해 기존 교적 관리 앱 계정(이메일 ·
-                    비밀번호)으로 로그인해 주세요.
-                  </p>
-                </div>
-              </div>
-              <Badge tone="whiteSoft">
-                <Lock className="w-3 h-3" />
-                <span>리더</span>
-              </Badge>
+          <Card className="space-y-4">
+            <div>
+              <h2 className="text-xl font-bold leading-snug">
+                {groupLabel} 리더 · 교역자 로그인
+              </h2>
+              <p className="mt-1 text-base text-sub leading-snug">
+                출석을 안전하게 저장하기 위해, 교적 앱에서 쓰는 이메일과
+                비밀번호로 로그인해 주세요.
+              </p>
             </div>
 
             <form onSubmit={(e) => void handleLogin(e)} className="space-y-3">
               <div className="space-y-1">
                 <label
                   htmlFor="leader-email"
-                  className="block text-xs font-bold text-slate-700"
+                  className="block text-sm font-bold text-deep"
                 >
                   이메일
                 </label>
@@ -459,14 +445,14 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                   placeholder="leader@example.com"
                   autoComplete="email"
                   required
-                  className="w-full min-h-11 rounded-xl border border-cyan-200/80 bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-cyan-600"
+                  className="w-full min-h-11 rounded-xl border border-line bg-white px-3.5 py-2 text-sm text-deep focus:outline-none focus:border-primary"
                 />
               </div>
 
               <div className="space-y-1">
                 <label
                   htmlFor="leader-password"
-                  className="block text-xs font-bold text-slate-700"
+                  className="block text-sm font-bold text-deep"
                 >
                   비밀번호
                 </label>
@@ -478,13 +464,13 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                   placeholder="비밀번호 입력"
                   autoComplete="current-password"
                   required
-                  className="w-full min-h-11 rounded-xl border border-cyan-200/80 bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-cyan-600"
+                  className="w-full min-h-11 rounded-xl border border-line bg-white px-3.5 py-2 text-sm text-deep focus:outline-none focus:border-primary"
                 />
               </div>
 
               {loginError && (
-                <div className="rounded-xl bg-rose-50 border border-rose-200/80 px-3.5 py-2.5 flex items-start gap-2 text-xs text-rose-800">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                <div className="rounded-xl bg-danger-soft border border-danger-line/40 px-3.5 py-2.5 flex items-start gap-2 text-sm text-danger">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-danger" />
                   <span>{loginError}</span>
                 </div>
               )}
@@ -492,7 +478,6 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
               <Button
                 type="submit"
                 variant="primary"
-                tone="aqua"
                 size="primary"
                 fullWidth
                 disabled={loginBusy}
@@ -512,25 +497,25 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
       ) : (
         <div className="space-y-3.5">
           {toast && (
-            <div className="rounded-xl bg-slate-900/90 text-white text-xs px-3.5 py-2.5 text-center">
+            <div className="rounded-2xl bg-ink text-white text-base font-semibold px-4 py-3 text-center">
               {toast}
             </div>
           )}
 
-          {/* 상단 리더 계정 & 소그룹 선택 (아쿠아 민트 파스텔) */}
-          <Card pastel="aqua" className="space-y-3">
+          {/* 리더 계정 · 날짜 선택 */}
+          <Card className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge tone="whiteSoft">
+                  <Badge tone="muted">
                     {profile.isPastor ? "담임목사" : `${groupLabel} 리더`}
                   </Badge>
-                  <span className="text-base font-bold text-slate-900 truncate">
+                  <span className="text-base font-bold text-deep truncate">
                     {profile.displayName}
                   </span>
                 </div>
                 {activeGroup && (
-                  <p className="text-xs text-slate-600 mt-0.5 truncate">
+                  <p className="text-sm text-sub mt-0.5 truncate">
                     {activeGroup.name}
                     {activeGroup.leaderName
                       ? ` · 리더 ${activeGroup.leaderName}`
@@ -548,14 +533,13 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                   aria-label="새로고침"
                 >
                   <RefreshCw
-                    className={`w-4 h-4 text-cyan-800 ${dataLoading ? "animate-spin" : ""}`}
+                    className={`w-4 h-4 text-primary ${dataLoading ? "animate-spin" : ""}`}
                   />
                 </Button>
                 <Button
                   variant="outline"
                   size="compact"
                   onClick={() => void handleSignOut()}
-                  className="bg-white/90"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>로그아웃</span>
@@ -567,7 +551,7 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
               <div className="space-y-1">
                 <label
                   htmlFor="pastor-group-select"
-                  className="block text-xs font-bold text-slate-700"
+                  className="block text-sm font-bold text-deep"
                 >
                   {groupLabel} 선택
                 </label>
@@ -575,7 +559,7 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                   id="pastor-group-select"
                   value={selectedGroupId}
                   onChange={(e) => setSelectedGroupId(e.target.value)}
-                  className="w-full min-h-10 rounded-xl border border-cyan-200/80 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:border-cyan-600"
+                  className="w-full min-h-11 rounded-xl border border-line bg-white px-3 py-2 text-sm font-bold text-deep focus:outline-none focus:border-primary"
                 >
                   {groups.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -587,15 +571,15 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
               </div>
             )}
 
-            <div className="space-y-2 pt-2 border-t border-cyan-200/60">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-slate-700">주일 날짜</span>
+            <div className="space-y-2 pt-2 border-t border-line">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="font-bold text-deep">주일 날짜</span>
                 <div className="flex items-center gap-1.5">
-                  <Badge tone="whiteSoft" className="tabular-nums text-cyan-800">
+                  <Badge tone="muted" className="tabular-nums text-primary">
                     출석 {activePresentCount} / {activeMembers.length}명
                   </Badge>
                   {absenteePresentCount > 0 && (
-                    <Badge tone="sunshine" className="tabular-nums">
+                    <Badge tone="sun" className="tabular-nums">
                       +장결 {absenteePresentCount}
                     </Badge>
                   )}
@@ -603,7 +587,7 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
               </div>
 
               <div className="grid grid-cols-4 gap-1.5">
-                {sundays.map((s, idx) => {
+                {sundays.map((s) => {
                   const active = selectedDate === s;
                   return (
                     <button
@@ -611,14 +595,13 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                       type="button"
                       onClick={() => setSelectedDate(s)}
                       className={[
-                        "min-h-9 px-2 py-1 rounded-xl text-xs font-bold tabular-nums whitespace-nowrap border transition-colors cursor-pointer",
+                        "min-h-11 px-2 py-1 rounded-xl text-sm font-bold tabular-nums whitespace-nowrap border transition-colors cursor-pointer",
                         active
-                          ? "bg-cyan-600 text-white border-cyan-600 shadow-2xs"
-                          : "bg-white/90 text-slate-700 border-cyan-200/70 hover:bg-white",
+                          ? "bg-primary text-white border-primary"
+                          : "bg-ground text-deep border-transparent",
                       ].join(" ")}
                     >
                       {formatShortSunday(s)}
-                      {idx === 0 ? " 주일" : ""}
                     </button>
                   );
                 })}
@@ -628,11 +611,11 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
 
           {!selectedGroupId ? (
             <Card className="py-10 text-center space-y-2">
-              <Users className="w-7 h-7 text-amber-600 mx-auto" />
-              <p className="text-sm font-bold text-slate-900">
+              <Users className="w-7 h-7 text-primary mx-auto" />
+              <p className="text-sm font-bold text-deep">
                 담당 {groupLabel}이 지정되지 않았습니다
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-sm text-sub">
                 관리자 앱의 사용자·권한 관리에서 담당 {groupLabel}을 지정해
                 주세요.
               </p>
@@ -640,19 +623,19 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
           ) : (
             <>
               {/* 1. 우리 소그룹 실시간 기도요청 */}
-              <Card pastel="apricot" className="space-y-3">
+              <Card className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <HandHeart className="w-4 h-4 text-orange-500 shrink-0" />
-                    <h3 className="text-base font-bold text-slate-900 truncate">
+                    <HandHeart className="w-4 h-4 text-primary shrink-0" />
+                    <h3 className="text-base font-bold text-deep truncate">
                       우리 {groupLabel} 실시간 기도요청
                     </h3>
                   </div>
-                  <Badge tone="whiteSoft">미확인 {unreadPrayers.length}건</Badge>
+                  <Badge tone="muted">미확인 {unreadPrayers.length}건</Badge>
                 </div>
 
                 {prayers.length === 0 ? (
-                  <p className="text-xs text-slate-600 text-center py-2">
+                  <p className="text-sm text-sub text-center py-2">
                     도착한 {groupLabel} 기도요청이 아직 없습니다.
                   </p>
                 ) : (
@@ -663,25 +646,24 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                         className={[
                           "rounded-xl border p-3 space-y-2",
                           item.is_read_by_leader
-                            ? "bg-white/75 border-orange-200/50"
-                            : "bg-white border-orange-300 shadow-2xs",
+                            ? "bg-white/75 border-line"
+                            : "bg-white border-line",
                         ].join(" ")}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-sm font-bold text-slate-900">
+                            <span className="text-sm font-bold text-deep">
                               {item.member_name || "성도"}
                             </span>
-                            <span className="text-xs text-slate-400 tabular-nums">
+                            <span className="text-sm text-sub tabular-nums">
                               {formatPrayerTime(item.created_at)}
                             </span>
                           </div>
                           {item.is_read_by_leader ? (
-                            <Badge tone="slate">확인됨</Badge>
+                            <Badge tone="muted">확인됨</Badge>
                           ) : (
                             <Button
                               variant="primary"
-                              tone="apricot"
                               size="compact"
                               disabled={busyPrayerId === item.id}
                               onClick={() => void handleConfirmPrayer(item.id)}
@@ -695,7 +677,7 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                             </Button>
                           )}
                         </div>
-                        <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                        <p className="text-sm text-deep leading-relaxed whitespace-pre-wrap">
                           {item.content}
                         </p>
                       </li>
@@ -706,7 +688,7 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
 
               {/* 2. 소그룹 1줄 돌봄/기도제목 보고 */}
               <Card className="space-y-2">
-                <p className="text-sm font-bold text-cyan-950">
+                <p className="text-sm font-bold text-primary">
                   {formatShortSunday(selectedDate)} {groupLabel} 한 줄 돌봄 ·
                   기도제목 보고
                 </p>
@@ -718,7 +700,7 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                     handleSaveReport({ kind: "prayer", text })
                   }
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-sm text-sub">
                   입력 후 Enter 또는 바깥을 터치하면 담임목사님 화면에 즉시
                   반영됩니다.
                 </p>
@@ -726,25 +708,25 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
 
               {/* 3. 활동 목원 주일 출석 원클릭 체크 */}
               <Card noPadding className="overflow-hidden">
-                <div className="px-4 py-3 border-b border-amber-100 bg-cyan-50/50 flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-slate-800">
+                <div className="px-4 py-3 border-b border-line bg-ground flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-deep">
                     활동 구성원 ({activeMembers.length}명)
                   </span>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-sm text-sub">
                     이름을 눌러 체크
                   </span>
                 </div>
 
                 {dataLoading ? (
                   <div className="py-10 flex items-center justify-center">
-                    <Loader2 className="w-5 h-5 animate-spin text-cyan-600" />
+                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
                   </div>
                 ) : activeMembers.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-slate-500">
+                  <p className="py-8 text-center text-sm text-sub">
                     등록된 활동 구성원이 없습니다.
                   </p>
                 ) : (
-                  <ul className="divide-y divide-amber-100/80">
+                  <ul className="divide-y divide-line">
                     {activeMembers.map((m) => {
                       const present = presentIds.has(m.id);
                       const digits = normalizePhoneDigits(m.phone);
@@ -761,36 +743,36 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                               className={[
                                 "flex-1 min-w-0 flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer",
                                 present
-                                  ? "bg-cyan-50/90 border-cyan-400"
-                                  : "bg-white border-amber-100 hover:bg-amber-50/40",
+                                  ? "bg-cream border-sun"
+                                  : "bg-white border-line",
                               ].join(" ")}
                             >
                               <span
                                 className={[
                                   "w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors",
                                   present
-                                    ? "bg-cyan-600 border-cyan-600 text-white"
-                                    : "bg-white border-slate-300 text-transparent",
+                                    ? "bg-sun border-sun text-ink"
+                                    : "bg-white border-line text-transparent",
                                 ].join(" ")}
                               >
                                 <Check className="w-3.5 h-3.5" />
                               </span>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1 min-w-0">
-                                  <span className="text-base font-bold text-slate-900 truncate">
+                                  <span className="text-base font-bold text-deep truncate">
                                     {m.name}
                                   </span>
                                   {isGroupLeader && (
-                                    <Crown className="w-4 h-4 text-amber-500 shrink-0" />
+                                    <Crown className="w-4 h-4 text-primary shrink-0" />
                                   )}
                                   {m.role && (
-                                    <span className="text-xs text-slate-500 shrink-0">
+                                    <span className="text-sm text-sub shrink-0">
                                       {m.role}
                                     </span>
                                   )}
                                 </div>
                                 {phoneDisplay && (
-                                  <p className="text-xs text-slate-500 tabular-nums truncate">
+                                  <p className="text-sm text-sub tabular-nums truncate">
                                     {phoneDisplay}
                                   </p>
                                 )}
@@ -802,10 +784,10 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                                 href={digits ? `tel:${digits}` : undefined}
                                 aria-label={`${m.name} 전화`}
                                 className={[
-                                  "w-10 h-10 rounded-xl border flex items-center justify-center",
+                                  "w-12 h-12 rounded-full flex items-center justify-center active:scale-90 transition-transform",
                                   digits
-                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200/80"
-                                    : "bg-slate-50 text-slate-300 border-slate-200 pointer-events-none",
+                                    ? "bg-ground text-primary"
+                                    : "bg-ground text-line pointer-events-none",
                                 ].join(" ")}
                               >
                                 <Phone className="w-4 h-4" />
@@ -814,10 +796,10 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                                 href={digits ? `sms:${digits}` : undefined}
                                 aria-label={`${m.name} 문자`}
                                 className={[
-                                  "w-10 h-10 rounded-xl border flex items-center justify-center",
+                                  "w-12 h-12 rounded-full flex items-center justify-center active:scale-90 transition-transform",
                                   digits
-                                    ? "bg-sky-50 text-sky-700 border-sky-200/80"
-                                    : "bg-slate-50 text-slate-300 border-slate-200 pointer-events-none",
+                                    ? "bg-ground text-primary"
+                                    : "bg-ground text-line pointer-events-none",
                                 ].join(" ")}
                               >
                                 <MessageSquare className="w-4 h-4" />
@@ -846,12 +828,12 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                 )}
 
                 {absentees.length > 0 && (
-                  <div className="border-t border-dashed border-amber-200 bg-amber-50/45 p-3 space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-amber-950">
+                  <div className="border-t border-dashed border-line bg-ground p-3 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                      <span className="font-bold text-primary">
                         장결자 {absentees.length}명
                       </span>
-                      <span className="text-xs text-amber-800/80">
+                      <span className="text-sm text-primary">
                         돌봄 챙김 · 출석률 분모 제외
                       </span>
                     </div>
@@ -869,27 +851,27 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                               className={[
                                 "flex-1 min-w-0 flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer",
                                 present
-                                  ? "bg-amber-100/80 border-amber-400"
-                                  : "bg-white/95 border-amber-200 hover:bg-amber-50",
+                                  ? "bg-cream border-sun"
+                                  : "bg-white border-line",
                               ].join(" ")}
                             >
                               <span
                                 className={[
                                   "w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0",
                                   present
-                                    ? "bg-amber-600 border-amber-600 text-white"
-                                    : "bg-white border-amber-300 text-transparent",
+                                    ? "bg-sun border-sun text-ink"
+                                    : "bg-white border-line text-transparent",
                                 ].join(" ")}
                               >
                                 <Check className="w-3.5 h-3.5" />
                               </span>
                               <div className="min-w-0 flex items-center gap-1.5">
-                                <span className="text-base font-bold text-amber-950 truncate">
+                                <span className="text-base font-bold text-primary truncate">
                                   {m.name}
                                 </span>
-                                <Badge tone="sunshine">장결</Badge>
+                                <Badge tone="sun">장결</Badge>
                                 {m.role && (
-                                  <span className="text-xs text-amber-800/80 shrink-0">
+                                  <span className="text-sm text-primary shrink-0">
                                     {m.role}
                                   </span>
                                 )}
@@ -901,10 +883,10 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                                 href={digits ? `tel:${digits}` : undefined}
                                 aria-label={`${m.name} 전화`}
                                 className={[
-                                  "w-10 h-10 rounded-xl border flex items-center justify-center",
+                                  "w-12 h-12 rounded-full flex items-center justify-center active:scale-90 transition-transform",
                                   digits
-                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200/80"
-                                    : "bg-slate-50 text-slate-300 border-slate-200 pointer-events-none",
+                                    ? "bg-ground text-primary"
+                                    : "bg-ground text-line pointer-events-none",
                                 ].join(" ")}
                               >
                                 <Phone className="w-4 h-4" />
@@ -913,10 +895,10 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                                 href={digits ? `sms:${digits}` : undefined}
                                 aria-label={`${m.name} 문자`}
                                 className={[
-                                  "w-10 h-10 rounded-xl border flex items-center justify-center",
+                                  "w-12 h-12 rounded-full flex items-center justify-center active:scale-90 transition-transform",
                                   digits
-                                    ? "bg-sky-50 text-sky-700 border-sky-200/80"
-                                    : "bg-slate-50 text-slate-300 border-slate-200 pointer-events-none",
+                                    ? "bg-ground text-primary"
+                                    : "bg-ground text-line pointer-events-none",
                                 ].join(" ")}
                               >
                                 <MessageSquare className="w-4 h-4" />

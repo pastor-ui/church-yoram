@@ -819,7 +819,7 @@ export function BulletinCanvasViewer({
         <div className="flex flex-wrap items-center justify-between gap-2">
           {canToggleSplit ? (
             <div
-              className="inline-flex rounded-xl bg-violet-50/90 p-0.5 border border-violet-200/70"
+              className="inline-flex rounded-[14px] bg-ground p-1"
               role="group"
               aria-label="주보 보기 방식"
             >
@@ -827,10 +827,10 @@ export function BulletinCanvasViewer({
                 type="button"
                 onClick={() => setSinglePageView(true)}
                 className={[
-                  "min-h-8 px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer",
+                  "min-h-10 px-3 py-1 rounded-[10px] text-sm font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer",
                   singlePageView
-                    ? "bg-white text-violet-800 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900",
+                    ? "bg-white text-primary"
+                    : "text-sub",
                 ].join(" ")}
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -840,10 +840,10 @@ export function BulletinCanvasViewer({
                 type="button"
                 onClick={() => setSinglePageView(false)}
                 className={[
-                  "min-h-8 px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer",
+                  "min-h-10 px-3 py-1 rounded-[10px] text-sm font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer",
                   !singlePageView
-                    ? "bg-white text-violet-800 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900",
+                    ? "bg-white text-primary"
+                    : "text-sub",
                 ].join(" ")}
               >
                 <Columns2 className="w-3.5 h-3.5" />
@@ -851,7 +851,7 @@ export function BulletinCanvasViewer({
               </button>
             </div>
           ) : (
-            <span className="text-xs font-bold text-violet-800 inline-flex items-center gap-1">
+            <span className="text-sm font-bold text-primary inline-flex items-center gap-1">
               <BookOpen className="w-3.5 h-3.5" />
               <span>한 면씩 보기</span>
             </span>
@@ -868,7 +868,7 @@ export function BulletinCanvasViewer({
             >
               <ZoomOut className="w-4 h-4" />
             </Button>
-            <span className="text-xs font-bold text-slate-700 tabular-nums min-w-[3rem] text-center">
+            <span className="text-sm font-bold text-deep tabular-nums min-w-[3rem] text-center">
               {Math.round(scale * 100)}%
             </span>
             <Button
@@ -896,7 +896,7 @@ export function BulletinCanvasViewer({
         </div>
 
         {showSecondaryBar && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-amber-100/80">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-line">
             <div className="flex flex-wrap items-center gap-1.5">
               {hasCompositedSheet && (
                 <button
@@ -904,10 +904,10 @@ export function BulletinCanvasViewer({
                   onClick={() => setOverlayOn((v) => !v)}
                   aria-pressed={overlayOn}
                   className={[
-                    "min-h-8 px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 border transition-colors whitespace-nowrap cursor-pointer",
+                    "min-h-10 px-3 py-1 rounded-[10px] text-sm font-bold inline-flex items-center gap-1 border transition-colors whitespace-nowrap cursor-pointer",
                     overlayOn
-                      ? "bg-violet-600 text-white border-violet-600 shadow-2xs"
-                      : "bg-white text-slate-700 border-amber-200/80 hover:bg-amber-50/50",
+                      ? "bg-primary text-white border-primary"
+                      : "bg-white text-deep border-line",
                   ].join(" ")}
                 >
                   <Layers className="w-3.5 h-3.5" />
@@ -915,7 +915,7 @@ export function BulletinCanvasViewer({
                 </button>
               )}
               {isTwoSheetFold3 && singlePageView && (
-                <span className="text-xs text-slate-500">
+                <span className="text-sm text-sub">
                   {coverSheet === 1 ? "1장째 겉지" : "2장째 겉지"}
                 </span>
               )}
@@ -924,7 +924,6 @@ export function BulletinCanvasViewer({
             {isTwoSheetFold3 && singlePageView && (
               <Button
                 variant="secondary"
-                tone="lavender"
                 size="compact"
                 onClick={() => setCoverSheet((prev) => (prev === 1 ? 2 : 1))}
               >
@@ -939,12 +938,12 @@ export function BulletinCanvasViewer({
       {/* 주보 캔버스 / 이미지 뷰포트 */}
       <Card
         noPadding
-        className="overflow-hidden bg-violet-50/40 border-violet-200/60"
+        className="overflow-hidden bg-ground border-line"
       >
         {loading ? (
-          <div className="h-[58dvh] flex flex-col items-center justify-center gap-2.5 text-slate-500">
-            <Loader2 className="w-7 h-7 animate-spin text-violet-600" />
-            <p className="text-xs font-medium">
+          <div className="h-[58dvh] flex flex-col items-center justify-center gap-2.5 text-sub">
+            <Loader2 className="w-7 h-7 animate-spin text-primary" />
+            <p className="text-sm font-medium">
               {overlayEnabledForPdf
                 ? "주보 바탕과 글자를 선명하게 합성하는 중입니다…"
                 : "주보 페이지를 준비하는 중입니다…"}
@@ -953,17 +952,16 @@ export function BulletinCanvasViewer({
         ) : errorState ? (
           <div className="py-12 px-5 text-center space-y-3.5 bg-white">
             <div className="space-y-1.5">
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-bold text-deep">
                 {errorState.title}
               </p>
-              <p className="text-xs text-slate-500 leading-relaxed break-keep">
+              <p className="text-sm text-sub leading-relaxed break-keep">
                 {errorState.detail}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <Button
                 variant="primary"
-                tone="lavender"
                 size="secondary"
                 onClick={() => setRetryTick((t) => t + 1)}
               >
@@ -975,7 +973,7 @@ export function BulletinCanvasViewer({
                   href={source.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-9 px-3 py-1.5 rounded-xl text-xs font-bold bg-violet-50 text-violet-800 border border-violet-200/80 hover:bg-violet-100/80 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  className="min-h-9 px-3 py-1.5 rounded-xl text-sm font-bold bg-ground text-primary border border-line inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 >
                   <span>원본 PDF 새 창으로 열기</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -985,7 +983,7 @@ export function BulletinCanvasViewer({
           </div>
         ) : !activeSlide ? (
           <div className="py-16 px-5 text-center">
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-sub">
               표시할 주보 페이지가 없습니다.
             </p>
           </div>
@@ -1008,7 +1006,7 @@ export function BulletinCanvasViewer({
               }}
             />
 
-            <span className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-full bg-slate-900/75 text-white px-2.5 py-1 text-xs font-medium tabular-nums inline-flex items-center gap-1">
+            <span className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-full bg-ink/75 text-white px-2.5 py-1 text-sm font-medium tabular-nums inline-flex items-center gap-1">
               <Maximize2 className="w-3 h-3" />
               <span>{activeSlide.label}</span>
             </span>
@@ -1021,7 +1019,6 @@ export function BulletinCanvasViewer({
         <div className="flex items-center justify-between gap-2">
           <Button
             variant="secondary"
-            tone="lavender"
             size="secondary"
             onClick={goPrev}
             disabled={currentIdx <= 0}
@@ -1030,12 +1027,11 @@ export function BulletinCanvasViewer({
             <ChevronLeft className="w-4 h-4" />
             <span>이전</span>
           </Button>
-          <div className="px-3 text-sm font-extrabold text-violet-900 tabular-nums whitespace-nowrap">
+          <div className="px-3 text-sm font-extrabold text-primary tabular-nums whitespace-nowrap">
             {currentIdx + 1} / {totalSlides}
           </div>
           <Button
             variant="secondary"
-            tone="lavender"
             size="secondary"
             onClick={goNext}
             disabled={currentIdx >= totalSlides - 1}

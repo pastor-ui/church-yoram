@@ -1,1 +1,1 @@
-export { YoutubeChannelsCard } from "./YoutubeChannelsCard";
+export { YoutubeBand } from "./YoutubeBand";

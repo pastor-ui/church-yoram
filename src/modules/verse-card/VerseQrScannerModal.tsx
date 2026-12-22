@@ -228,8 +228,8 @@ export function VerseQrScannerModal({
       <div className="space-y-4">
         {/* 자동 추출 불가 시 안전장치 패널 */}
         {fallbackState ? (
-          <div className="rounded-2xl bg-amber-50 border border-amber-200/80 p-4 space-y-3">
-            <p className="text-xs font-medium text-amber-950 leading-relaxed break-keep">
+          <div className="rounded-2xl bg-ground border border-line p-4 space-y-3">
+            <p className="text-sm font-medium text-primary leading-relaxed break-keep">
               {fallbackState.message}
             </p>
             <div className="space-y-2">
@@ -237,14 +237,13 @@ export function VerseQrScannerModal({
                 href={fallbackState.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-11 rounded-xl px-4 py-2 text-sm font-semibold bg-gradient-to-r from-orange-500 to-rose-500 text-white hover:from-orange-600 hover:to-rose-600 shadow-xs inline-flex items-center justify-center gap-1.5 text-center transition-colors"
+                className="w-full min-h-13 rounded-2xl px-4 py-2 text-base font-bold bg-primary text-white inline-flex items-center justify-center gap-1.5 text-center active:scale-[0.97] transition-transform"
               >
                 <span>QR 웹페이지 열기 (길게 눌러 이미지 저장)</span>
                 <ExternalLink className="w-4 h-4 shrink-0" />
               </a>
               <Button
                 variant="secondary"
-                tone="sunshine"
                 size="primary"
                 fullWidth
                 onClick={() => {
@@ -253,40 +252,40 @@ export function VerseQrScannerModal({
                 }}
               >
                 <ImageIcon className="w-4 h-4" />
-                <span>저장된 말씀카드 불러오기</span>
+                <span>사진에서 고르기</span>
               </Button>
             </div>
           </div>
         ) : fetching ? (
-          <div className="rounded-2xl bg-amber-50/80 border border-amber-200/70 py-10 px-4 text-center space-y-2.5">
-            <Loader2 className="w-8 h-8 text-orange-500 animate-spin mx-auto" />
-            <p className="text-sm font-semibold text-amber-950">
+          <div className="rounded-2xl bg-ground border border-line py-10 px-4 text-center space-y-2.5">
+            <Loader2 className="w-8 h-8 text-primary animate-spin mx-auto" />
+            <p className="text-sm font-semibold text-primary">
               말씀카드 이미지를 안전하게 가져오는 중입니다…
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-sub">
               가져온 말씀카드는 내 스마트폰에만 저장됩니다.
             </p>
           </div>
         ) : (
           <div className="space-y-3">
             {/* 카메라 스캐너 영역 */}
-            <div className="relative overflow-hidden rounded-2xl bg-slate-900 border border-slate-200 aspect-square max-h-[300px] mx-auto flex items-center justify-center">
+            <div className="relative overflow-hidden rounded-2xl bg-ink border border-line aspect-square max-h-[300px] mx-auto flex items-center justify-center">
               <div
                 id={`qr-reader-${regionId}`}
                 className="w-full h-full [&>video]:object-cover"
               />
               {cameraState === "starting" && (
-                <div className="absolute inset-0 bg-slate-900/80 flex flex-col items-center justify-center gap-2 text-white">
-                  <Loader2 className="w-7 h-7 animate-spin text-amber-300" />
-                  <p className="text-xs font-medium">카메라를 켜는 중입니다…</p>
+                <div className="absolute inset-0 bg-ink/80 flex flex-col items-center justify-center gap-2 text-white">
+                  <Loader2 className="w-7 h-7 animate-spin text-primary" />
+                  <p className="text-sm font-medium">카메라를 켜는 중입니다…</p>
                 </div>
               )}
               {cameraState === "error" && (
-                <div className="absolute inset-0 bg-slate-50 p-5 flex flex-col items-center justify-center text-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-slate-200/70 text-slate-600 flex items-center justify-center">
+                <div className="absolute inset-0 bg-ground p-5 flex flex-col items-center justify-center text-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-line text-sub flex items-center justify-center">
                     <Camera className="w-5 h-5" />
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-sm text-sub leading-relaxed">
                     {cameraError}
                   </p>
                   <Button
@@ -302,7 +301,7 @@ export function VerseQrScannerModal({
             </div>
 
             {errorMsg && (
-              <div className="rounded-xl bg-rose-50 border border-rose-200/70 px-3.5 py-2.5 text-xs text-rose-800">
+              <div className="rounded-xl bg-danger-soft border border-danger-line/40 px-3.5 py-2.5 text-sm text-danger">
                 {errorMsg}
               </div>
             )}
@@ -310,11 +309,10 @@ export function VerseQrScannerModal({
         )}
 
         {/* 갤러리 대체 + QR 주소 직접 입력 토글 */}
-        <div className="pt-1 border-t border-slate-100 space-y-2.5">
+        <div className="pt-1 border-t border-line space-y-2.5">
           {!fallbackState && (
             <Button
               variant="secondary"
-              tone="sunshine"
               size="primary"
               fullWidth
               onClick={() => {
@@ -324,14 +322,14 @@ export function VerseQrScannerModal({
               }}
             >
               <ImageIcon className="w-4 h-4" />
-              <span>저장된 말씀카드 불러오기 (갤러리)</span>
+              <span>사진에서 고르기 (갤러리)</span>
             </Button>
           )}
 
           <button
             type="button"
             onClick={() => setShowManualInput((v) => !v)}
-            className="w-full py-1.5 text-xs text-slate-500 hover:text-slate-700 inline-flex items-center justify-center gap-1 cursor-pointer"
+            className="w-full py-1.5 text-sm text-sub inline-flex items-center justify-center gap-1 cursor-pointer"
           >
             <Link2 className="w-3.5 h-3.5" />
             <span>
@@ -349,13 +347,12 @@ export function VerseQrScannerModal({
                 onChange={(e) => setManualUrl(e.target.value)}
                 placeholder="https://..."
                 required
-                className="flex-1 min-w-0 h-9 rounded-lg border border-amber-200 bg-white px-3 text-xs text-slate-900 focus:outline-none focus:border-orange-500"
+                className="flex-1 min-w-0 h-9 rounded-lg border border-line bg-white px-3 text-sm text-deep focus:outline-none focus:border-primary"
               />
               <Button
                 type="submit"
                 size="secondary"
                 variant="primary"
-                tone="sunshine"
               >
                 가져오기
               </Button>

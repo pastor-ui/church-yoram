@@ -1,7 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { FontScaleProvider } from "@/design-system";
+import { IBM_Plex_Sans_KR } from "next/font/google";
+import { CARD_THEME_INIT_SCRIPT, FontScaleProvider } from "@/design-system";
 import { YoramAuthProvider } from "@/modules/auth";
 import "./globals.css";
+
+// 한글은 글자 묶음별로 나뉘어 있어, 화면에 나온 글자가 든 묶음만 내려받습니다
+const plexSansKr = IBM_Plex_Sans_KR({
+  weight: ["400", "600", "700"],
+  subsets: ["latin"],
+  preload: false,
+  display: "swap",
+  variable: "--font-plex",
+});
 
 const APP_TITLE =
   process.env.NEXT_PUBLIC_CHURCH_NAME?.trim()
@@ -31,7 +41,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#FFFDF7",
+  themeColor: "#0C3F3A",
 };
 
 const FONT_SCALE_INIT_SCRIPT = `(function(){try{var v=localStorage.getItem('yoram-font-scale');document.documentElement.dataset.fontScale=(v==='large'?'large':'normal');}catch(e){}})();`;
@@ -42,10 +52,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" suppressHydrationWarning>
+    <html
+      lang="ko"
+      className={plexSansKr.variable}
+      suppressHydrationWarning
+    >
       <head>
         <script
-          dangerouslySetInnerHTML={{ __html: FONT_SCALE_INIT_SCRIPT }}
+          dangerouslySetInnerHTML={{
+            __html: FONT_SCALE_INIT_SCRIPT + CARD_THEME_INIT_SCRIPT,
+          }}
         />
       </head>
       <body>

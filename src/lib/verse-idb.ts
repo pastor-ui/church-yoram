@@ -8,6 +8,16 @@ const DB_VERSION = 1;
 const STORE_NAME = "verse-cards";
 const CURRENT_KEY = "current";
 
+/** 카드 사진에서 찾은 홈 화면용 정보 (modules/verse-card/card-look.ts) */
+export interface VerseCardLook {
+  /** 홈 창의 맨 위가 카드의 어디인지 (카드 높이 대비 0~1) */
+  top: number;
+  /** 카드의 세로/가로 비율 */
+  ratio: number;
+  hue: number;
+  chroma: number;
+}
+
 export interface StoredVerseCard {
   id: string;
   imageBlob: Blob;
@@ -15,6 +25,7 @@ export interface StoredVerseCard {
   source: "qr" | "gallery";
   sourceUrl?: string;
   savedAt: string;
+  look?: VerseCardLook;
 }
 
 function openVerseDb(): Promise<IDBDatabase> {
@@ -39,21 +50,8 @@ function openVerseDb(): Promise<IDBDatabase> {
   });
 }
 
-export async function saveVerseCard(params: {
-  imageBlob: Blob;
-  source: "qr" | "gallery";
-  sourceUrl?: string;
-}): Promise<StoredVerseCard> {
+async function putVerseCard(record: StoredVerseCard): Promise<StoredVerseCard> {
   const db = await openVerseDb();
-  const record: StoredVerseCard = {
-    id: CURRENT_KEY,
-    imageBlob: params.imageBlob,
-    mimeType: params.imageBlob.type || "image/png",
-    source: params.source,
-    sourceUrl: params.sourceUrl,
-    savedAt: new Date().toISOString(),
-  };
-
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
     const store = tx.objectStore(STORE_NAME);
@@ -67,6 +65,29 @@ export async function saveVerseCard(params: {
       reject(tx.error ?? new Error("말씀카드를 저장하지 못했습니다."));
     };
   });
+}
+
+export async function saveVerseCard(params: {
+  imageBlob: Blob;
+  source: "qr" | "gallery";
+  sourceUrl?: string;
+}): Promise<StoredVerseCard> {
+  return putVerseCard({
+    id: CURRENT_KEY,
+    imageBlob: params.imageBlob,
+    mimeType: params.imageBlob.type || "image/png",
+    source: params.source,
+    sourceUrl: params.sourceUrl,
+    savedAt: new Date().toISOString(),
+  });
+}
+
+/** 같은 카드의 홈 화면용 정보만 바꿔 저장합니다. */
+export async function saveVerseCardLook(
+  record: StoredVerseCard,
+  look: VerseCardLook
+): Promise<StoredVerseCard> {
+  return putVerseCard({ ...record, look });
 }
 
 export async function loadVerseCard(): Promise<StoredVerseCard | null> {

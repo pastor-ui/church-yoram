@@ -159,9 +159,6 @@ export function BirthdaysBand({
                     <span className="mt-1 block text-xl font-bold leading-snug">
                       {row.name}
                     </span>
-                    <span className="block text-base text-sub">
-                      {row.position}
-                    </span>
                   </span>
                   <ChevronRight className="w-5 h-5 shrink-0" />
                 </button>
@@ -198,9 +195,6 @@ export function BirthdaysBand({
                         </span>
                         <span className="mt-0.5 max-w-full text-lg font-bold leading-snug truncate">
                           {row.name}
-                        </span>
-                        <span className="max-w-full text-sm text-sub leading-snug truncate">
-                          {isPast ? "지났어요" : row.position}
                         </span>
                       </button>
                     );

@@ -54,7 +54,7 @@
 - **Button**: `primary` 높이 3.25rem, `secondary` 2.75rem, `compact` 2.5rem. 한 화면에서 `variant="primary"`는 가장 중요한 일 하나에만 씁니다.
 - **Badge**: `theme` · `sun` · `muted` · `danger`.
 - **BottomSheet**: 짧은 입력과 선택. **Toast**: 하단 메뉴 위에 잠깐 뜨는 결과 안내.
-- **그림**: `illustrations.tsx`에 모여 있습니다. 장식이므로 모두 `aria-hidden`이고, 카드 색을 따르는 부분은 `var(--y-*)`를 씁니다.
+- **그림**: `illustrations.tsx`에 모여 있습니다. 장식이므로 모두 `aria-hidden`이고, 카드 색을 따르는 부분은 `var(--y-*)`를 씁니다. 성경체크의 목장 그림(`ReadingRoad`)만은 카드 색을 따르지 않고 늘 밝은 초록입니다.
 - 누를 수 있는 것은 모두 최소 44px이고 `active:scale-*`로 바로 눌린 느낌을 줍니다.
 
 ---

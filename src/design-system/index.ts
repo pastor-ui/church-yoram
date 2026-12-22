@@ -13,6 +13,7 @@ export {
 export { Card, type CardProps, type CardTone } from "./Card";
 export { Badge, type BadgeProps, type BadgeTone } from "./Badge";
 export { BottomSheet, type BottomSheetProps } from "./BottomSheet";
+export { useBackToClose } from "./use-back-to-close";
 export { Toast, type ToastProps } from "./Toast";
 export { KakaoBrowserBanner } from "./KakaoBrowserBanner";
 export { AppShell, type AppShellProps } from "./AppShell";

@@ -5,6 +5,7 @@ import { ChevronRight, Play } from "lucide-react";
 import { BottomSheet } from "@/design-system";
 import type { YoutubeVideo } from "@/app/api/youtube/feed/route";
 import { getVideoDateLabel } from "./video-date";
+import { VideoPlayer } from "./VideoPlayer";
 
 export interface VideoSheetProps {
   title: string;
@@ -43,17 +44,8 @@ export function VideoSheet({
       }
     >
       <div ref={topRef} />
-      <div className="sticky -top-4 z-10 -mx-5 -mt-4 bg-white pb-3">
-        {/* 영상을 바꿀 때 key로 새로 만들어야 뒤로 가기 기록이 늘지 않습니다 */}
-        <iframe
-          key={playing.videoId}
-          src={`https://www.youtube-nocookie.com/embed/${playing.videoId}?autoplay=1&playsinline=1&rel=0&hl=ko`}
-          title={playing.title}
-          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-          className="block w-full aspect-video bg-ink"
-        />
+      <div className="sticky -top-4 z-10 -mx-5 -mt-4 bg-white pb-3 flex flex-col">
+        <VideoPlayer video={playing} />
       </div>
 
       <p className="text-lg font-bold leading-snug wrap-anywhere">

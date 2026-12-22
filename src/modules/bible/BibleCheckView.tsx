@@ -20,9 +20,10 @@ import {
   DEFAULT_BIBLE_AUDIO_URL,
   sanitizeExternalUrl,
   type YoramBibleProgressRow,
-  type YoramPublicSettings,
+  type YoramBootstrapData,
   type YoramToggleBibleResponse,
 } from "@/lib/types";
+import { useFreshConfig } from "@/lib/use-fresh-config";
 import { MemberAuthSheet, useYoramAuth } from "@/modules/auth";
 import {
   BIBLE_BOOKS,
@@ -48,11 +49,35 @@ import {
 type BibleTab = "plan" | "all" | "ot" | "nt";
 
 export interface BibleCheckViewProps {
-  churchName: string;
-  settings: YoramPublicSettings;
+  config: YoramBootstrapData;
 }
 
-export function BibleCheckView({ churchName, settings }: BibleCheckViewProps) {
+/**
+ * 오늘 읽을 말씀은 날짜에 따라 달라지므로, 미리 만들어 둔 화면에는 자리만 두고
+ * 휴대폰에서 열린 뒤 오늘 날짜로 그립니다.
+ */
+export function BibleCheckView({ config }: BibleCheckViewProps) {
+  const { ready } = useYoramAuth();
+  const freshConfig = useFreshConfig(config);
+
+  if (!ready) {
+    return (
+      <AppShell title="성경읽기 체크" backHref="/">
+        <div className="space-y-3.5" aria-hidden="true">
+          <div className="h-44 rounded-2xl bg-sky-100/60 animate-pulse" />
+          <div className="h-48 rounded-2xl bg-white/80 animate-pulse" />
+          <div className="h-64 rounded-2xl bg-white/80 animate-pulse" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  return <BibleCheckContent config={freshConfig} />;
+}
+
+function BibleCheckContent({
+  config: { churchName, settings },
+}: BibleCheckViewProps) {
   const { token, member, isAuthenticated } = useYoramAuth();
 
   const planEnabled = settings.bible_plan_enabled !== false;

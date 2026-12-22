@@ -1,19 +1,18 @@
-import { loadDirectBulletins, loadYoramConfig } from "@/lib/yoram-config";
+import {
+  loadDirectBulletinsForPage,
+  loadYoramConfigForPage,
+} from "@/lib/yoram-config";
 import { BulletinView } from "@/modules/bulletin";
 
-export const dynamic = "force-dynamic";
+// 화면을 미리 만들어 두고 5분마다 새로 고칩니다. (누를 때마다 DB를 기다리지 않습니다)
+export const revalidate = 300;
 
 export default async function BulletinPage() {
-  const config = await loadYoramConfig();
+  const config = await loadYoramConfigForPage();
   const directBulletins =
     config.settings.bulletin_source === "direct_upload"
-      ? await loadDirectBulletins(config.settings.bulletin_keep_weeks)
+      ? await loadDirectBulletinsForPage(config.settings.bulletin_keep_weeks)
       : [];
 
-  return (
-    <BulletinView
-      settings={config.settings}
-      directBulletins={directBulletins}
-    />
-  );
+  return <BulletinView config={config} directBulletins={directBulletins} />;
 }

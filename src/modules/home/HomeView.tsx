@@ -16,6 +16,7 @@ import {
   Card,
   CUSTOM_CARD_PASTEL_CYCLE,
   IconRenderer,
+  LinkPending,
   PASTEL_CARD_CLASSES,
 } from "@/design-system";
 import {
@@ -24,6 +25,7 @@ import {
   type YoramBootstrapData,
   type YoramCard,
 } from "@/lib/types";
+import { useFreshConfig } from "@/lib/use-fresh-config";
 import { VerseHeroCard } from "@/modules/verse-card";
 import { YoutubeChannelsCard } from "@/modules/media";
 import { OfferingInfoSheet } from "@/modules/offering-info";
@@ -44,7 +46,8 @@ function getDynamicGroupCareTitle(card: YoramCard, groupLabel: string): string {
 }
 
 export function HomeView({ data }: HomeViewProps) {
-  const { churchName, groupLabel, settings, cards, isFallback } = data;
+  const { churchName, groupLabel, settings, cards, isFallback } =
+    useFreshConfig(data);
   const [offeringOpen, setOfferingOpen] = useState(false);
   const [homepageEmptyOpen, setHomepageEmptyOpen] = useState(false);
 
@@ -137,7 +140,9 @@ export function HomeView({ data }: HomeViewProps) {
                         className="w-5 h-5"
                       />
                     </span>
-                    <ChevronRight className="w-4 h-4 text-emerald-600/70 shrink-0" />
+                    <LinkPending className="w-4 h-4 text-emerald-600/70 shrink-0">
+                      <ChevronRight className="w-4 h-4 text-emerald-600/70 shrink-0" />
+                    </LinkPending>
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-lg font-bold text-slate-900 leading-snug break-keep">
@@ -165,7 +170,9 @@ export function HomeView({ data }: HomeViewProps) {
                         className="w-5 h-5"
                       />
                     </span>
-                    <ChevronRight className="w-4 h-4 text-sky-600/70 shrink-0" />
+                    <LinkPending className="w-4 h-4 text-sky-600/70 shrink-0">
+                      <ChevronRight className="w-4 h-4 text-sky-600/70 shrink-0" />
+                    </LinkPending>
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-lg font-bold text-slate-900 leading-snug break-keep">
@@ -214,7 +221,9 @@ export function HomeView({ data }: HomeViewProps) {
                         className="w-5 h-5"
                       />
                     </span>
-                    <ChevronRight className="w-4 h-4 text-violet-600/70 shrink-0" />
+                    <LinkPending className="w-4 h-4 text-violet-600/70 shrink-0">
+                      <ChevronRight className="w-4 h-4 text-violet-600/70 shrink-0" />
+                    </LinkPending>
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-lg font-bold text-slate-900 leading-snug break-keep">
@@ -242,7 +251,9 @@ export function HomeView({ data }: HomeViewProps) {
                         className="w-5 h-5"
                       />
                     </span>
-                    <Badge tone="whiteSoft">인증</Badge>
+                    <LinkPending className="w-4 h-4 text-orange-500/70 shrink-0">
+                      <Badge tone="whiteSoft">인증</Badge>
+                    </LinkPending>
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-lg font-bold text-slate-900 leading-snug break-keep">
@@ -294,7 +305,9 @@ export function HomeView({ data }: HomeViewProps) {
                   </p>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-cyan-700/70 shrink-0" />
+              <LinkPending className="w-4 h-4 text-cyan-700/70 shrink-0">
+                <ChevronRight className="w-4 h-4 text-cyan-700/70 shrink-0" />
+              </LinkPending>
             </Card>
           </Link>
         )}
@@ -446,7 +459,9 @@ export function HomeView({ data }: HomeViewProps) {
                 앱 설정 · 글자 크기 · 홈 화면 설치
               </span>
             </div>
-            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+            <LinkPending className="w-4 h-4 text-slate-400 shrink-0">
+              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </LinkPending>
           </Card>
         </Link>
 

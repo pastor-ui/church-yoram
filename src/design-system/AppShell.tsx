@@ -14,6 +14,7 @@ import {
 import { useFontScale } from "./FontScaleContext";
 import { Button } from "./Button";
 import { KakaoBrowserBanner } from "./KakaoBrowserBanner";
+import { LinkPending } from "./LinkPending";
 
 export interface AppShellProps {
   isHome?: boolean;
@@ -153,7 +154,7 @@ export function AppShell({
                   key={tab.href}
                   href={tab.href}
                   className={[
-                    "relative flex flex-col items-center justify-center gap-0.5 px-1 transition-colors select-none min-w-0",
+                    "relative flex flex-col items-center justify-center gap-0.5 px-1 transition-all duration-100 active:scale-95 active:brightness-90 select-none min-w-0",
                     isActive
                       ? `${tab.activeText} font-bold`
                       : "text-slate-500 hover:text-slate-700 font-medium",
@@ -170,10 +171,12 @@ export function AppShell({
                       isActive ? tab.activeIconBg : "bg-transparent",
                     ].join(" ")}
                   >
-                    <Icon
-                      className="w-5 h-5 shrink-0"
-                      strokeWidth={isActive ? 2.4 : 1.9}
-                    />
+                    <LinkPending className="w-5 h-5 shrink-0">
+                      <Icon
+                        className="w-5 h-5 shrink-0"
+                        strokeWidth={isActive ? 2.4 : 1.9}
+                      />
+                    </LinkPending>
                   </span>
                   <span className="text-[0.72rem] leading-tight whitespace-nowrap truncate max-w-full">
                     {tab.label}

@@ -3,7 +3,9 @@
 import React, { useEffect, useState } from "react";
 import { Calendar, FileText, FolderOpen, Loader2, RefreshCw } from "lucide-react";
 import { AppShell, Badge, Button, Card } from "@/design-system";
-import type { YoramBulletin, YoramPublicSettings } from "@/lib/types";
+import type { YoramBootstrapData, YoramBulletin } from "@/lib/types";
+import { keepIfSame, useFreshConfig } from "@/lib/use-fresh-config";
+import { fetchDirectBulletins } from "@/lib/yoram-config";
 import type { DriveBulletinBundle } from "@/app/api/bulletin/drive/route";
 import {
   BulletinCanvasViewer,
@@ -11,7 +13,7 @@ import {
 } from "./BulletinCanvasViewer";
 
 export interface BulletinViewProps {
-  settings: YoramPublicSettings;
+  config: YoramBootstrapData;
   directBulletins: YoramBulletin[];
 }
 
@@ -26,9 +28,10 @@ function formatShortDate(isoOrDate: string): string {
 }
 
 export function BulletinView({
-  settings,
-  directBulletins,
+  config,
+  directBulletins: initialBulletins,
 }: BulletinViewProps) {
+  const { settings } = useFreshConfig(config);
   const isDriveMode = settings.bulletin_source === "google_drive";
 
   const [driveLoading, setDriveLoading] = useState(isDriveMode);
@@ -39,9 +42,11 @@ export function BulletinView({
   } | null>(null);
   const [selectedDriveBundleId, setSelectedDriveBundleId] = useState<string>("");
 
-  const [selectedDirectId, setSelectedDirectId] = useState<string>(
-    directBulletins[0]?.id || ""
-  );
+  const [directBulletins, setDirectBulletins] = useState(initialBulletins);
+  // 직접 고르기 전에는 항상 가장 최근 주보를 보여 줍니다.
+  const [pickedDirectId, setPickedDirectId] = useState("");
+  const activeDirectBulletin =
+    directBulletins.find((b) => b.id === pickedDirectId) ?? directBulletins[0];
 
   const fetchDriveList = async () => {
     setDriveLoading(true);
@@ -87,11 +92,20 @@ export function BulletinView({
     }
   }, [isDriveMode]);
 
+  // 방금 올린 주보도 바로 보이도록 화면을 연 뒤 목록을 한 번 더 확인
+  useEffect(() => {
+    if (isDriveMode) return;
+    let active = true;
+    void fetchDirectBulletins(settings.bulletin_keep_weeks).then((list) => {
+      if (active && list) setDirectBulletins((prev) => keepIfSame(prev, list));
+    });
+    return () => {
+      active = false;
+    };
+  }, [isDriveMode, settings.bulletin_keep_weeks]);
+
   const activeDriveBundle = driveBundles.find(
     (b) => b.id === selectedDriveBundleId
-  );
-  const activeDirectBulletin = directBulletins.find(
-    (b) => b.id === selectedDirectId
   );
 
   let viewerSource: BulletinViewerSource | null = null;
@@ -173,12 +187,12 @@ export function BulletinView({
           ) : directBulletins.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
               {directBulletins.map((item, idx) => {
-                const active = item.id === selectedDirectId;
+                const active = item.id === activeDirectBulletin?.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setSelectedDirectId(item.id)}
+                    onClick={() => setPickedDirectId(item.id)}
                     className={[
                       "min-h-8 px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer tabular-nums",
                       active

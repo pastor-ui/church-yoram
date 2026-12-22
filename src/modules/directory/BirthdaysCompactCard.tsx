@@ -116,12 +116,15 @@ export function BirthdaysCompactCard({
               )}
             </div>
           </div>
-          <Badge tone="whiteSoft" className="tabular-nums text-rose-600">
-            {currentMonth}월
-            {isAuthenticated && birthdays.length > 0
-              ? ` · ${birthdays.length}명`
-              : ""}
-          </Badge>
+          {/* 미리 만들어 둔 화면에 지난달이 남지 않도록 월은 휴대폰에서 계산된 뒤 표시 */}
+          {ready && (
+            <Badge tone="whiteSoft" className="tabular-nums text-rose-600">
+              {currentMonth}월
+              {isAuthenticated && birthdays.length > 0
+                ? ` · ${birthdays.length}명`
+                : ""}
+            </Badge>
+          )}
         </div>
 
         {!ready || loading ? (

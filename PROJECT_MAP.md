@@ -45,12 +45,14 @@ church-yoram/
    │  ├─ BottomSheet.tsx            # 크림 바탕 모바일 엄지 친화 바텀시트/모달
    │  ├─ KakaoBrowserBanner.tsx     # 카카오톡 인앱 브라우저 감지 및 외부 브라우저 탈출 배너
    │  ├─ AppShell.tsx               # 크림 글래스 헤더(가+ 더크게 알약) + 4색 활성 하단 탭바
+   │  ├─ LinkPending.tsx            # 링크를 누른 뒤 화면이 늦어질 때 보여 주는 회전 표시
    │  └─ IconRenderer.tsx           # yoram_cards.icon 문자열 → Lucide 아이콘 매핑
    │
    ├─ lib/                          # 공용 인프라 · DB · 인증 · 로컬 저장소
    │  ├─ types.ts                   # yoram_public_settings / splitMode·coverSheet·templateOverlay 메타 / 8개 RPC 타입
    │  ├─ supabase.ts                # Supabase anon 클라이언트 + 리더 전용 Auth 클라이언트
-   │  ├─ yoram-config.ts            # DB 공개 설정·카드·주보 분할 메타·공지 배너 로드 + 안전 폴백
+   │  ├─ yoram-config.ts            # DB 공개 설정·카드·주보 분할 메타·공지 배너 로드 (페이지용은 실패 시 직전 화면 유지)
+   │  ├─ use-fresh-config.ts        # 미리 만든 화면을 보여 준 뒤 최신 설정으로 바꾸는 훅
    │  ├─ yoram-auth.ts              # 교인 간편 인증(yoram_verify_member / yoram_validate_session)
    │  └─ verse-idb.ts               # IndexedDB 기반 내 말씀카드 로컬 보관 (서버 용량 0MB)
    │

@@ -64,6 +64,12 @@ html[data-font-scale="large"] {
   button {
     font-variant-numeric: tabular-nums;
   }
+
+  /* 두 번 두드려 확대하기를 기다리지 않고 바로 반응 */
+  a,
+  button {
+    touch-action: manipulation;
+  }
 }
 
 .pb-safe {

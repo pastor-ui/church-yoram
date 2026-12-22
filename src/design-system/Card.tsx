@@ -27,7 +27,7 @@ export function Card({
         theme.surface,
         pad,
         interactive
-          ? "transition-all active:scale-[0.99] hover:shadow-sm cursor-pointer"
+          ? "transition-all duration-100 active:scale-[0.97] active:brightness-95 hover:shadow-sm cursor-pointer"
           : "",
         className,
       ]

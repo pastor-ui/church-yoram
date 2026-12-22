@@ -1,4 +1,4 @@
-import { getSupabaseClient } from "./supabase";
+import { getSupabaseClient, isSupabaseConfigured } from "./supabase";
 import {
   DEFAULT_YORAM_CARDS,
   DEFAULT_YORAM_PUBLIC_SETTINGS,
@@ -167,26 +167,26 @@ function normalizeSettings(
   };
 }
 
-/**
- * 공개 설정(yoram_public_settings), 카드(yoram_cards), 교회명을 로드합니다.
- */
-export async function loadYoramConfig(): Promise<YoramBootstrapData> {
-  const envChurchName = process.env.NEXT_PUBLIC_CHURCH_NAME?.trim();
-  const baseChurchName = envChurchName || DEFAULT_CHURCH_NAME;
+function buildFallbackConfig(): YoramBootstrapData {
+  return {
+    churchName: process.env.NEXT_PUBLIC_CHURCH_NAME?.trim() || DEFAULT_CHURCH_NAME,
+    groupLabel: DEFAULT_GROUP_LABEL,
+    settings: DEFAULT_YORAM_PUBLIC_SETTINGS,
+    cards: DEFAULT_YORAM_CARDS,
+    isFallback: true,
+  };
+}
 
+/**
+ * 공개 설정(yoram_public_settings)과 카드(yoram_cards)를 DB에서 한 번에 읽습니다.
+ * - 둘 중 하나라도 읽지 못하면 null을 돌려주고, 대체 화면을 쓸지는 호출하는 쪽이 정합니다.
+ */
+export async function fetchYoramConfig(): Promise<YoramBootstrapData | null> {
   const supabase = getSupabaseClient();
-  if (!supabase) {
-    return {
-      churchName: baseChurchName,
-      groupLabel: DEFAULT_GROUP_LABEL,
-      settings: DEFAULT_YORAM_PUBLIC_SETTINGS,
-      cards: DEFAULT_YORAM_CARDS,
-      isFallback: true,
-    };
-  }
+  if (!supabase) return null;
 
   try {
-    const [settingsRes, allCardsRes] = await Promise.all([
+    const [settingsRes, cardsRes] = await Promise.all([
       supabase
         .from("yoram_public_settings")
         .select("*")
@@ -199,102 +199,68 @@ export async function loadYoramConfig(): Promise<YoramBootstrapData> {
         .order("card_key", { ascending: true }),
     ]);
 
-    const hasDbError = Boolean(settingsRes.error) && Boolean(allCardsRes.error);
-    if (hasDbError) {
-      return {
-        churchName: baseChurchName,
-        groupLabel: DEFAULT_GROUP_LABEL,
-        settings: DEFAULT_YORAM_PUBLIC_SETTINGS,
-        cards: DEFAULT_YORAM_CARDS,
-        isFallback: true,
-      };
+    if (settingsRes.error || cardsRes.error || !Array.isArray(cardsRes.data)) {
+      return null;
     }
 
-    const allCards: YoramCard[] =
-      allCardsRes.error || !Array.isArray(allCardsRes.data)
-        ? DEFAULT_YORAM_CARDS
-        : (allCardsRes.data as YoramCard[]);
+    const allCards = cardsRes.data as YoramCard[];
 
     // bulletin 카드가 홈에서 꺼져 있더라도 /bulletin 페이지에서 분할 메타(splitMode · coverSheet)를 읽을 수 있게 전체 목록에서 조회
     const bulletinCard = allCards.find((c) => c.card_key === "bulletin");
-    const enabledCards = allCards.filter((c) => c.enabled);
 
-    const settings = settingsRes.error
-      ? normalizeSettings(null, bulletinCard)
-      : normalizeSettings(
-          settingsRes.data as Record<string, unknown> | null,
-          bulletinCard
-        );
-
-    let churchName = baseChurchName;
-    let groupLabel = DEFAULT_GROUP_LABEL;
-
-    if (typeof window === "undefined") {
-      try {
-        const churchRes = await supabase
-          .from("church_settings")
-          .select("*")
-          .limit(1)
-          .maybeSingle();
-
-        if (
-          !churchRes.error &&
-          churchRes.data &&
-          typeof churchRes.data === "object"
-        ) {
-          const row = churchRes.data as Record<string, unknown>;
-          const dbChurchName =
-            (typeof row.church_name === "string" && row.church_name.trim()) ||
-            (typeof row.name === "string" && row.name.trim()) ||
-            "";
-          if (dbChurchName) churchName = dbChurchName;
-
-          const dbGroupLabel =
-            (typeof row.small_group_label === "string" &&
-              row.small_group_label.trim()) ||
-            (typeof row.group_label === "string" && row.group_label.trim()) ||
-            (typeof row.cell_group_label === "string" &&
-              row.cell_group_label.trim()) ||
-            "";
-          if (dbGroupLabel) groupLabel = dbGroupLabel;
-        }
-      } catch {
-        // church_settings 미존재 시 기본값 유지
-      }
-    }
-
+    // 소그룹 호칭은 "○○ 돌봄" 카드 제목에서 가져옵니다.
     const groupCard = allCards.find((c) => c.card_key === "group_care");
-    if (groupCard && groupLabel === DEFAULT_GROUP_LABEL) {
-      const m = groupCard.title.match(/^([가-힣A-Za-z0-9]+)\s*돌봄/);
-      if (m?.[1]) groupLabel = m[1];
-    }
+    const groupLabel =
+      groupCard?.title.match(/^([가-힣A-Za-z0-9]+)\s*돌봄/)?.[1] ??
+      DEFAULT_GROUP_LABEL;
 
     return {
-      churchName,
+      churchName:
+        process.env.NEXT_PUBLIC_CHURCH_NAME?.trim() || DEFAULT_CHURCH_NAME,
       groupLabel,
-      settings,
-      cards: enabledCards,
+      settings: normalizeSettings(
+        settingsRes.data as Record<string, unknown> | null,
+        bulletinCard
+      ),
+      cards: allCards.filter((c) => c.enabled),
       isFallback: false,
     };
   } catch {
-    return {
-      churchName: baseChurchName,
-      groupLabel: DEFAULT_GROUP_LABEL,
-      settings: DEFAULT_YORAM_PUBLIC_SETTINGS,
-      cards: DEFAULT_YORAM_CARDS,
-      isFallback: true,
-    };
+    return null;
   }
 }
 
+/** API 라우트용: DB를 읽지 못하면 기본값으로 대신합니다. */
+export async function loadYoramConfig(): Promise<YoramBootstrapData> {
+  return (await fetchYoramConfig()) ?? buildFallbackConfig();
+}
+
 /**
- * 직접 업로드 모드용 최근 주보 목록(yoram_bulletins) 로드
+ * 미리 만들어 두는 페이지(revalidate)용.
+ * - 페이지를 갱신하다가 DB를 읽지 못하면 오류를 던집니다. 그래야 Next.js가 기본값 화면을 저장하지 않고 직전의 정상 화면을 계속 보여 줍니다.
+ * - 처음 빌드할 때는 직전 화면이 없으므로 기본값으로 만들고, 다음 갱신 때 채웁니다.
  */
-export async function loadDirectBulletins(
+export async function loadYoramConfigForPage(): Promise<YoramBootstrapData> {
+  const config = await fetchYoramConfig();
+  if (config) return config;
+  if (isSupabaseConfigured() && !isBuildPhase()) {
+    throw new Error("요람 설정을 읽지 못해 직전 화면을 유지합니다.");
+  }
+  return buildFallbackConfig();
+}
+
+function isBuildPhase(): boolean {
+  return process.env.NEXT_PHASE === "phase-production-build";
+}
+
+/**
+ * 직접 업로드 모드용 최근 주보 목록(yoram_bulletins). 읽지 못하면 null을 돌려줍니다.
+ */
+export async function fetchDirectBulletins(
   limitCount = 5
-): Promise<YoramBulletin[]> {
+): Promise<YoramBulletin[] | null> {
   const supabase = getSupabaseClient();
-  if (!supabase) return [];
+  if (!supabase) return null;
 
   try {
     const { data, error } = await supabase
@@ -304,7 +270,7 @@ export async function loadDirectBulletins(
       .order("created_at", { ascending: false })
       .limit(Math.max(1, Math.min(limitCount, 52)));
 
-    if (error || !Array.isArray(data)) return [];
+    if (error || !Array.isArray(data)) return null;
     return data.map((row) => ({
       id: String(row.id),
       bulletin_date: String(row.bulletin_date),
@@ -313,6 +279,18 @@ export async function loadDirectBulletins(
       created_at: String(row.created_at),
     }));
   } catch {
-    return [];
+    return null;
   }
+}
+
+/** 미리 만들어 두는 주보 페이지용. 오류 처리 방식은 loadYoramConfigForPage와 같습니다. */
+export async function loadDirectBulletinsForPage(
+  limitCount = 5
+): Promise<YoramBulletin[]> {
+  const bulletins = await fetchDirectBulletins(limitCount);
+  if (bulletins) return bulletins;
+  if (isSupabaseConfigured() && !isBuildPhase()) {
+    throw new Error("주보 목록을 읽지 못해 직전 화면을 유지합니다.");
+  }
+  return [];
 }

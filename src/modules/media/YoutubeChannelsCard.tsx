@@ -117,6 +117,12 @@ function formatDisplayVideoTitle(
   return text.length >= 4 ? text : original;
 }
 
+// 홈으로 돌아올 때 썸네일이 다시 비었다가 채워지지 않도록 마지막 결과를 기억
+const latestVideosByKey = new Map<
+  string,
+  Record<string, YoutubeLatestVideo | null>
+>();
+
 export function YoutubeChannelsCard({
   title = "유튜브 채널",
   subtitle = "예배 실황과 최신 설교 영상",
@@ -131,14 +137,14 @@ export function YoutubeChannelsCard({
     [channels]
   );
 
-  const [videosByUrl, setVideosByUrl] = useState<
-    Record<string, YoutubeLatestVideo | null>
-  >({});
-
   const urlsKey = useMemo(
     () => activeChannels.map((c) => sanitizeExternalUrl(c.url)).join("|"),
     [activeChannels]
   );
+
+  const [videosByUrl, setVideosByUrl] = useState<
+    Record<string, YoutubeLatestVideo | null>
+  >(() => latestVideosByKey.get(urlsKey) ?? {});
 
   useEffect(() => {
     if (!urlsKey) return;
@@ -158,9 +164,9 @@ export function YoutubeChannelsCard({
             videos?: Record<string, YoutubeLatestVideo | null>;
           } | null
         ) => {
-          if (!cancelled && data?.videos) {
-            setVideosByUrl(data.videos);
-          }
+          if (!data?.videos) return;
+          latestVideosByKey.set(urlsKey, data.videos);
+          if (!cancelled) setVideosByUrl(data.videos);
         }
       )
       .catch(() => {

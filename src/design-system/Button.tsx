@@ -92,8 +92,8 @@ export function Button({
     <button
       type={type}
       className={[
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap select-none transition-all cursor-pointer",
-        "active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap select-none transition-all duration-100 cursor-pointer",
+        "active:scale-[0.97] active:brightness-95 disabled:opacity-50 disabled:pointer-events-none",
         variantClass,
         SIZE_CLASSES[size],
         fullWidth ? "w-full" : "",

@@ -23,4 +23,5 @@ export { Badge, type BadgeProps } from "./Badge";
 export { BottomSheet, type BottomSheetProps } from "./BottomSheet";
 export { KakaoBrowserBanner } from "./KakaoBrowserBanner";
 export { AppShell, type AppShellProps } from "./AppShell";
+export { LinkPending, type LinkPendingProps } from "./LinkPending";
 export { IconRenderer } from "./IconRenderer";

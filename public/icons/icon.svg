@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#0F766E"/>
+  <rect x="32" y="32" width="448" height="448" rx="88" fill="#115E59" opacity="0.35"/>
+  <!-- 단정한 교회 지붕과 십자가 -->
+  <path d="M256 96V184M222 132H290" stroke="#F0FDFA" stroke-width="24" stroke-linecap="round"/>
+  <path d="M120 264L256 172L392 264" stroke="#F0FDFA" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M156 244V392C156 403.046 164.954 412 176 412H336C347.046 412 356 403.046 356 392V244" stroke="#F0FDFA" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M224 412V334C224 316.327 238.327 302 256 302C273.673 302 288 316.327 288 334V412" stroke="#CCFBF1" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

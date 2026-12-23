@@ -80,7 +80,7 @@ export function BirthdaysBand({
       group_name: row.group_name,
       team_names: [],
       phone: "",
-      photo_url: null,
+      has_photo: false,
       household_name: "",
       family_member_ids: [],
       birth_mmdd: `${monthStr}-${String(row.birth_day).padStart(2, "0")}`,
@@ -96,7 +96,9 @@ export function BirthdaysBand({
   const canCollapse = otherRows.length > COLLAPSED_COUNT;
   const visibleRows =
     canCollapse && !expanded ? otherRows.slice(0, COLLAPSED_COUNT) : otherRows;
-  const photoById = new Map(directoryRows.map((m) => [m.id, m.photo_url]));
+  const withPhoto = new Set(
+    directoryRows.filter((m) => m.has_photo).map((m) => m.id)
+  );
 
   return (
     <>
@@ -146,8 +148,9 @@ export function BirthdaysBand({
                   <span className="relative shrink-0">
                     <span className="block rounded-full border-4 border-sun">
                       <MemberInitialAvatar
+                        id={row.id}
                         name={row.name}
-                        photoUrl={photoById.get(row.id) ?? null}
+                        hasPhoto={withPhoto.has(row.id)}
                         size="xl"
                       />
                     </span>
@@ -185,8 +188,9 @@ export function BirthdaysBand({
                         className="w-[calc((100%-1rem)/3)] min-w-24 rounded-[18px] bg-white px-1.5 pt-4 pb-1.5 flex flex-col items-center text-center active:scale-[0.97] transition-transform"
                       >
                         <MemberInitialAvatar
+                          id={row.id}
                           name={row.name}
-                          photoUrl={photoById.get(row.id) ?? null}
+                          hasPhoto={withPhoto.has(row.id)}
                           size="lg"
                         />
                         <span

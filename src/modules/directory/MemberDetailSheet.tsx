@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import {
   Cake,
   Heart,
@@ -12,6 +12,7 @@ import {
 import { Badge, BottomSheet, Button } from "@/design-system";
 import type { YoramDirectoryRow } from "@/lib/types";
 import { formatPhoneAuto, normalizePhoneDigits } from "@/lib/yoram-auth";
+import { useMemberPhoto } from "./use-member-photo";
 
 export interface MemberDetailSheetProps {
   member: YoramDirectoryRow | null;
@@ -49,21 +50,26 @@ const AVATAR_SIZES = {
   portrait: "w-full aspect-[3/4] rounded-2xl text-3xl",
 };
 
-/** 사진이 없으면 이름 첫 글자를 보여 줍니다 (같은 사람은 늘 같은 색) */
+/** 사진이 없거나 아직 받는 중이면 이름 첫 글자를 보여 줍니다 (같은 사람은 늘 같은 색) */
 export function MemberInitialAvatar({
+  id,
   name,
-  photoUrl,
+  hasPhoto,
   size = "md",
 }: {
+  id: string;
   name: string;
-  photoUrl: string | null;
+  hasPhoto: boolean;
   size?: keyof typeof AVATAR_SIZES;
 }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const photoUrl = useMemberPhoto(ref, id, hasPhoto);
   const colorIndex =
     [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) %
     AVATAR_COLORS.length;
   return (
     <span
+      ref={ref}
       className={`${AVATAR_SIZES[size]} ${AVATAR_COLORS[colorIndex]} overflow-hidden font-bold flex items-center justify-center shrink-0`}
     >
       {photoUrl ? (
@@ -118,8 +124,10 @@ export function MemberDetailSheet({
         <div className="flex items-start gap-4">
           <div className="w-24 shrink-0">
             <MemberInitialAvatar
+              key={member.id}
+              id={member.id}
               name={member.name}
-              photoUrl={member.photo_url}
+              hasPhoto={member.has_photo}
               size="portrait"
             />
           </div>

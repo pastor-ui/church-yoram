@@ -142,7 +142,8 @@ export interface YoramDirectoryRow {
   group_name: string;
   team_names: string[];
   phone: string;
-  photo_url: string | null;
+  /** 사진은 명단에 담지 않고, 화면에 보일 때 따로 받습니다 (directory/member-photos.ts) */
+  has_photo: boolean;
   household_name: string;
   family_member_ids: string[];
   birth_mmdd: string | null;

@@ -373,8 +373,9 @@ export function DirectoryView({ groupLabel = "목장" }: DirectoryViewProps) {
                       className="min-w-0 rounded-[18px] bg-white overflow-hidden pb-2.5 text-center active:scale-[0.97] transition-transform"
                     >
                       <MemberInitialAvatar
+                        id={row.id}
                         name={row.name}
-                        photoUrl={row.photo_url}
+                        hasPhoto={row.has_photo}
                         size="album"
                       />
                       <span className="block mt-2 px-1 text-lg font-bold leading-tight truncate">
@@ -448,7 +449,11 @@ function DirectoryListRow({
         onClick={onSelect}
         className="flex-1 min-w-0 min-h-[78px] py-2.5 pl-3.5 flex items-center gap-3.5 text-left active:bg-ground"
       >
-        <MemberInitialAvatar name={row.name} photoUrl={row.photo_url} />
+        <MemberInitialAvatar
+          id={row.id}
+          name={row.name}
+          hasPhoto={row.has_photo}
+        />
         <span className="flex-1 min-w-0">
           <span className="block text-[1.15rem] font-bold leading-snug">
             {row.name}{" "}

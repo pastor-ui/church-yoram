@@ -259,14 +259,14 @@ const RPC: Record<string, (args: Row) => unknown> = {
       ? { ok: true, member: memberCard(demoMember()) }
       : { ok: false },
 
-  yoram_get_directory: () =>
-    DEMO_PEOPLE.map((p, i) => {
+  yoram_get_directory_list: () =>
+    DEMO_PEOPLE.map((p) => {
       const { month, day } = demoBirth(p);
       return {
         ...memberCard(p),
         team_names: p.teams,
         phone: p.phone,
-        photo_url: p.face ? drawFace(p.face, i) : null,
+        has_photo: Boolean(p.face),
         household_name: p.family,
         family_member_ids: DEMO_PEOPLE.filter(
           (other) => other.family === p.family && other.id !== p.id
@@ -274,6 +274,13 @@ const RPC: Record<string, (args: Row) => unknown> = {
         birth_mmdd: `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
       };
     }),
+
+  yoram_get_photos: (args) =>
+    DEMO_PEOPLE.flatMap((p, i) =>
+      p.face && (args.p_ids as string[]).includes(p.id)
+        ? [{ id: p.id, photo_url: drawFace(p.face, i) }]
+        : []
+    ),
 
   yoram_get_birthdays: (args) =>
     DEMO_PEOPLE.filter((p) => demoBirth(p).month === args.p_month).map((p) => ({

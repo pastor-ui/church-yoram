@@ -131,7 +131,7 @@ export function MemberAuthForm({
       </Button>
 
       <p className="text-sm text-sub text-center leading-relaxed break-keep">
-        한 번 인증하면 이 스마트폰에서 90일간 자동 유지됩니다.
+        한 번 인증하면 이 스마트폰에서 계속 유지됩니다. 1년 동안 한 번도 열지 않았을 때만 다시 인증합니다.
       </p>
     </form>
   );

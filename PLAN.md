@@ -5,7 +5,7 @@
 - **디자인 철학**: 성도가 담은 **말씀카드의 색을 따라 바뀌는 화면**, 언덕과 길 그림, 큰 글씨(기본 `17.5px` / 크게 `20px`). 자세한 규칙은 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - **보안·권한 3단 분리**:
   1. **공개 영역**: `yoram_public_settings`, `yoram_cards`, `yoram_bulletins`만 `anon` 조회 + 유튜브 무료 Atom RSS 피드 서버 프록시(`/api/youtube/feed`) + 구글 드라이브 주보 프록시(`/api/bulletin/drive`).
-  2. **교인 인증 영역**: `yoram_verify_member(이름, 휴대폰, 생년월일 6자리)` → 90일 세션 토큰 → 8개 `SECURITY DEFINER` RPC 전용 접근.
+  2. **교인 인증 영역**: `yoram_verify_member(이름, 휴대폰, 생년월일 6자리)` → 1년 세션 토큰(요람을 쓸 때마다 그날부터 다시 1년) → 8개 `SECURITY DEFINER` RPC 전용 접근.
   3. **리더·교역자 영역 (`/group-care`)**: `church-admin` Supabase Auth 계정 로그인 후 `sunday_attendance`, `leader_reports`, `leader_roster()`, `yoram_prayer_requests(target='pastor_and_leader')` 실시간 연동.
 
 ---

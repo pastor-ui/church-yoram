@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import {
   Camera,
   ChevronDown,
@@ -9,7 +9,9 @@ import {
   Hand,
   Image as ImageIcon,
   Loader2,
+  QrCode,
   RotateCcw,
+  Wand2,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -25,9 +27,9 @@ import {
 } from "@/design-system";
 import { findWallpaperPlace, HERO_RATIO } from "./card-look";
 import { moveView, type CardView, type PlacedCard } from "./card-view";
+import { useCardPicker } from "./use-card-picker";
 import { useVerseCard } from "./use-verse-card";
 import { VerseCardWindow } from "./VerseCardWindow";
-import { VerseQrScannerModal } from "./VerseQrScannerModal";
 import {
   composeWallpaper,
   getScreenSize,
@@ -39,18 +41,16 @@ const MOVE_STEP = 0.12;
 const ZOOM_STEP = 1.15;
 
 export function VerseCardView() {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const {
     card: stored,
     imageUrl,
     loading,
     show,
-    saveFromGallery,
+    save,
     remove,
     adjust,
     resetPlace,
   } = useVerseCard();
-  const [qrOpen, setQrOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [wallpaperLoading, setWallpaperLoading] = useState(false);
@@ -67,23 +67,12 @@ export function VerseCardView() {
     setTimeout(() => setFeedback(""), 3000);
   };
 
-  const handleGalleryFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      showFeedback("사진 파일만 담을 수 있습니다.");
-      return;
-    }
-
-    try {
-      await saveFromGallery(file);
-      showFeedback("말씀카드를 담았습니다.");
-    } catch {
-      showFeedback("담지 못했습니다. 크롬이나 사파리로 열어 다시 해 주세요.");
-    }
-  };
+  const picker = useCardPicker({
+    save,
+    show,
+    onDone: () => showFeedback("말씀카드를 담았습니다."),
+    onError: showFeedback,
+  });
 
   const handlePrepareWallpaper = async () => {
     if (!stored) return;
@@ -152,18 +141,8 @@ export function VerseCardView() {
     );
   };
 
-  const pickFromGallery = () => fileInputRef.current?.click();
-
   return (
     <AppShell title="말씀카드">
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => void handleGalleryFile(e)}
-      />
-
       <div className="space-y-3">
         {loading ? (
           <Card className="h-[60dvh] animate-pulse" />
@@ -175,6 +154,16 @@ export function VerseCardView() {
               alt="내 말씀카드"
               className="block mx-auto max-h-[76dvh] max-w-full rounded-[18px]"
             />
+            {stored.source !== "qr" && (
+              <Button
+                variant="outline"
+                fullWidth
+                onClick={() => void picker.editPhoto(stored)}
+              >
+                <Wand2 className="w-5 h-5" />
+                사진 다듬기
+              </Button>
+            )}
 
             {stored.look && (
               <Card noPadding className="overflow-hidden">
@@ -273,15 +262,23 @@ export function VerseCardView() {
                 </p>
               </div>
               <div className="space-y-2">
+                <Button variant="secondary" fullWidth onClick={picker.openQr}>
+                  <QrCode className="w-5 h-5" />
+                  QR 다시 찍기
+                </Button>
                 <Button
                   variant="secondary"
                   fullWidth
-                  onClick={() => setQrOpen(true)}
+                  onClick={picker.takePhoto}
                 >
                   <Camera className="w-5 h-5" />
-                  QR 다시 찍기
+                  종이 카드 찍기
                 </Button>
-                <Button variant="secondary" fullWidth onClick={pickFromGallery}>
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  onClick={picker.pickPhoto}
+                >
                   <ImageIcon className="w-5 h-5" />
                   사진에서 고르기
                 </Button>
@@ -304,16 +301,29 @@ export function VerseCardView() {
                   아직 담아 둔 말씀카드가 없습니다
                 </h2>
                 <p className="mt-1 text-base text-sub">
-                  받은 말씀카드의 QR을 찍거나, 휴대폰에 있는 카드 사진을 골라
-                  주세요. 카드는 이 휴대폰에만 보관됩니다.
+                  받은 말씀카드의 QR을 찍어 주세요. QR이 없는 카드는 앞면을
+                  사진으로 찍거나, 휴대폰에 있는 사진을 고르면 됩니다. 카드는 이
+                  휴대폰에만 보관됩니다.
                 </p>
               </div>
               <div className="space-y-2">
-                <Button fullWidth onClick={() => setQrOpen(true)}>
-                  <Camera className="w-5 h-5" />
+                <Button fullWidth onClick={picker.openQr}>
+                  <QrCode className="w-5 h-5" />
                   말씀카드 QR 찍기
                 </Button>
-                <Button variant="secondary" fullWidth onClick={pickFromGallery}>
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  onClick={picker.takePhoto}
+                >
+                  <Camera className="w-5 h-5" />
+                  종이 카드 찍기
+                </Button>
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  onClick={picker.pickPhoto}
+                >
                   <ImageIcon className="w-5 h-5" />
                   사진에서 고르기
                 </Button>
@@ -325,15 +335,7 @@ export function VerseCardView() {
 
       <Toast message={feedback} />
 
-      <VerseQrScannerModal
-        open={qrOpen}
-        onClose={() => setQrOpen(false)}
-        onSaved={(rec) => {
-          void show(rec);
-          showFeedback("말씀카드를 담았습니다.");
-        }}
-        onPickGallery={pickFromGallery}
-      />
+      {picker.sheets}
 
       <BottomSheet
         open={wallpaper !== null}

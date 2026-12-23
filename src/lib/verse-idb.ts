@@ -22,13 +22,32 @@ export interface VerseCardLook {
   chroma: number;
 }
 
+/** 찍은 사진을 카드로 다듬은 방법 (modules/verse-card/card-photo.ts) */
+export interface CardPhotoEdit {
+  /** 왼쪽 위부터 시계 방향으로 카드의 네 모서리. 사진 너비·높이를 1로 봅니다 */
+  corners: [CardPoint, CardPoint, CardPoint, CardPoint];
+  /** 불빛의 색과 밝기를 자동으로 다듬었는지 */
+  color: boolean;
+  /** 손으로 고른 밝기 단계 (0이 그대로) */
+  bright: number;
+}
+
+interface CardPoint {
+  x: number;
+  y: number;
+}
+
+export type VerseCardSource = "qr" | "gallery" | "camera";
+
 export interface StoredVerseCard {
   id: string;
   imageBlob: Blob;
   mimeType: string;
-  source: "qr" | "gallery";
+  source: VerseCardSource;
   sourceUrl?: string;
   savedAt: string;
+  /** 다듬기 전 사진. 나중에 다시 고치거나 처음 사진으로 되돌릴 때 씁니다 */
+  photo?: { original: Blob; edit: CardPhotoEdit };
   look?: VerseCardLook;
 }
 
@@ -71,17 +90,21 @@ async function putVerseCard(record: StoredVerseCard): Promise<StoredVerseCard> {
   });
 }
 
-export async function saveVerseCard(params: {
-  imageBlob: Blob;
-  source: "qr" | "gallery";
-  sourceUrl?: string;
-}): Promise<StoredVerseCard> {
+export type NewVerseCard = Pick<
+  StoredVerseCard,
+  "imageBlob" | "source" | "sourceUrl" | "photo"
+>;
+
+export async function saveVerseCard(
+  params: NewVerseCard
+): Promise<StoredVerseCard> {
   return putVerseCard({
     id: CURRENT_KEY,
     imageBlob: params.imageBlob,
     mimeType: params.imageBlob.type || "image/png",
     source: params.source,
     sourceUrl: params.sourceUrl,
+    photo: params.photo,
     savedAt: new Date().toISOString(),
   });
 }

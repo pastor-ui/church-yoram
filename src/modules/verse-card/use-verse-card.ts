@@ -8,6 +8,7 @@ import {
   loadVerseCard,
   saveVerseCard,
   saveVerseCardLook,
+  type NewVerseCard,
   type StoredVerseCard,
 } from "@/lib/verse-idb";
 import { analyzeVerseCard } from "./card-look";
@@ -84,10 +85,8 @@ export function useVerseCard() {
     };
   }, [show]);
 
-  const saveFromGallery = useCallback(
-    async (file: File) => {
-      await show(await saveVerseCard({ imageBlob: file, source: "gallery" }));
-    },
+  const save = useCallback(
+    async (next: NewVerseCard) => show(await saveVerseCard(next)),
     [show]
   );
 
@@ -117,7 +116,7 @@ export function useVerseCard() {
     imageUrl: state?.imageUrl ?? null,
     loading: state === null,
     show,
-    saveFromGallery,
+    save,
     remove,
     adjust,
     resetPlace,

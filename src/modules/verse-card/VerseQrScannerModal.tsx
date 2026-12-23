@@ -18,6 +18,8 @@ export interface VerseQrScannerModalProps {
   onClose: () => void;
   onSaved: (record: StoredVerseCard) => void;
   onPickGallery: () => void;
+  /** QR이 없는 종이 카드를 사진으로 찍기 */
+  onTakePhoto: () => void;
 }
 
 function dataUrlToBlob(dataUrl: string): Blob {
@@ -37,6 +39,7 @@ export function VerseQrScannerModal({
   onClose,
   onSaved,
   onPickGallery,
+  onTakePhoto,
 }: VerseQrScannerModalProps) {
   const regionId = useId().replace(/:/g, "");
   const scannerRef = useRef<{
@@ -311,19 +314,34 @@ export function VerseQrScannerModal({
         {/* 갤러리 대체 + QR 주소 직접 입력 토글 */}
         <div className="pt-1 border-t border-line space-y-2.5">
           {!fallbackState && (
-            <Button
-              variant="secondary"
-              size="primary"
-              fullWidth
-              onClick={() => {
-                void stopScanner();
-                onClose();
-                onPickGallery();
-              }}
-            >
-              <ImageIcon className="w-4 h-4" />
-              <span>사진에서 고르기 (갤러리)</span>
-            </Button>
+            <>
+              <Button
+                variant="secondary"
+                size="primary"
+                fullWidth
+                onClick={() => {
+                  void stopScanner();
+                  onClose();
+                  onTakePhoto();
+                }}
+              >
+                <Camera className="w-4 h-4" />
+                <span>QR이 없는 카드 찍기</span>
+              </Button>
+              <Button
+                variant="secondary"
+                size="primary"
+                fullWidth
+                onClick={() => {
+                  void stopScanner();
+                  onClose();
+                  onPickGallery();
+                }}
+              >
+                <ImageIcon className="w-4 h-4" />
+                <span>사진에서 고르기 (갤러리)</span>
+              </Button>
+            </>
           )}
 
           <button

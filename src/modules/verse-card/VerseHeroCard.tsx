@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { Hills, LinkPending, NewRoadScene } from "@/design-system";
 import { useYoramAuth } from "@/modules/auth";
+import { useCardPicker } from "./use-card-picker";
 import { useVerseCard } from "./use-verse-card";
 import { VerseCardWindow } from "./VerseCardWindow";
-import { VerseQrScannerModal } from "./VerseQrScannerModal";
 
 export interface VerseHeroCardProps {
   title: string;
@@ -15,30 +15,13 @@ export interface VerseHeroCardProps {
 /** 홈 맨 위: 내 말씀카드. 카드가 없으면 담는 방법을 안내합니다. */
 export function VerseHeroCard({ title }: VerseHeroCardProps) {
   const { member } = useYoramAuth();
-  const { card, imageUrl, loading, show, saveFromGallery } = useVerseCard();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [qrOpen, setQrOpen] = useState(false);
+  const { card, imageUrl, loading, show, save } = useVerseCard();
   const [error, setError] = useState("");
+  const picker = useCardPicker({ save, show, onError: setError });
 
   const greeting = member
     ? `${member.name} ${member.position || "성도"}님`
     : "";
-
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setError("사진 파일만 담을 수 있습니다.");
-      return;
-    }
-    setError("");
-    try {
-      await saveFromGallery(file);
-    } catch {
-      setError("담지 못했습니다. 크롬이나 사파리로 열어 다시 해 주세요.");
-    }
-  };
 
   if (loading || card) {
     return (
@@ -67,13 +50,6 @@ export function VerseHeroCard({ title }: VerseHeroCardProps) {
 
   return (
     <section aria-label={title} className="relative">
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => void handleFile(e)}
-      />
       <NewRoadScene className="absolute inset-0 w-full h-full" />
       <div className="relative px-5 pt-7 pb-52">
         {greeting && <p className="text-base font-semibold">{greeting}</p>}
@@ -84,14 +60,27 @@ export function VerseHeroCard({ title }: VerseHeroCardProps) {
         <div className="mt-4 flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => setQrOpen(true)}
+            onClick={picker.openQr}
             className="min-h-13 px-5 rounded-2xl bg-deep text-white text-base font-bold active:scale-[0.97] transition-transform"
           >
             말씀카드 QR 찍기
           </button>
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => {
+              setError("");
+              picker.takePhoto();
+            }}
+            className="min-h-13 px-4 rounded-2xl bg-white text-base font-bold active:scale-[0.97] transition-transform"
+          >
+            종이 카드 찍기
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              picker.pickPhoto();
+            }}
             className="min-h-13 px-4 rounded-2xl bg-white text-base font-bold active:scale-[0.97] transition-transform"
           >
             사진에서 고르기
@@ -107,12 +96,7 @@ export function VerseHeroCard({ title }: VerseHeroCardProps) {
         )}
       </div>
 
-      <VerseQrScannerModal
-        open={qrOpen}
-        onClose={() => setQrOpen(false)}
-        onSaved={(record) => void show(record)}
-        onPickGallery={() => fileInputRef.current?.click()}
-      />
+      {picker.sheets}
     </section>
   );
 }

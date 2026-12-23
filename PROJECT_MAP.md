@@ -69,6 +69,11 @@ church-yoram/
       ├─ home/                      # 홈 순서와 배치(HomeView) + 공지(NoticeBanner)
       ├─ verse-card/                # 홈 맨 위 말씀카드 · /verse · 손으로 자리 맞추기(card-view) · QR 스캐너 · 배경화면
       │  ├─ card-look.ts            # 카드 사진에서 말씀 자리와 색 찾기 (폰 안에서만 계산)
+      │  ├─ card-corners.ts         # 찍은 사진에서 종이 카드의 네 모서리 찾기
+      │  ├─ card-tone.ts            # 찍은 사진의 그늘 · 불빛 색 걷어 내기와 밝기
+      │  ├─ card-photo.ts           # 사진 읽기 · 반듯하게 펴기 · 다듬은 카드 그리기
+      │  ├─ CardPhotoEditor.tsx     # 찍은 카드 확인 · 밝기와 색 · 처음 사진으로 (모서리 옮기기는 CornerPicker)
+      │  ├─ use-card-picker.tsx     # 카드를 담는 세 가지 길 (QR · 종이 카드 찍기 · 사진에서 고르기)
       │  └─ use-verse-card.ts       # 카드 불러오기 · 담기 · 지우기 · 홈 자리 옮기기
       ├─ media/                     # 유튜브 띠(YoutubeBand) & 요람 안에서 보는 창(VideoSheet) · 화면 가득 보기(VideoPlayer)
       ├─ bulletin/                  # 주보 뷰어 (PDF 바탕 multiply 자동 합성 · 최근 두 주 · 3면 책자순 6쪽 분할 · 핀치줌)

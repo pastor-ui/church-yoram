@@ -25,7 +25,11 @@
 
    <img src="docs/install/3-continue.png" width="380" alt="Acknowledge and Continue 단추">
 
-5. 배포가 저절로 시작됩니다. 1~5분 뒤 **Visit**를 누르면 우리 교회 요람이 열립니다. 그 주소를 성도님들께 알려 주시면 됩니다.
+5. 설정 화면은 **아무것도 바꾸지 말고** **Connect Project**를 누릅니다.
+
+   <img src="docs/install/4-connect-project.png" width="380" alt="Connect Project 단추">
+
+6. 배포가 저절로 시작됩니다. 1~5분 뒤 **Visit**를 누르면 우리 교회 요람이 열립니다. 그 주소를 성도님들께 알려 주시면 됩니다.
 
 > 3번 화면에 "자료가 바뀔 수 있다(may replace current data)"는 영어 안내가 보여도 괜찮습니다. 요람을 설치해도 교적 자료는 그대로입니다.
 

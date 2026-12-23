@@ -10,7 +10,8 @@ import type {
 import { useYoramAuth } from "@/modules/auth";
 
 interface Progress {
-  token: string;
+  /** 누구의 어느 해 기록인지 (연도:인증 토큰) */
+  owner: string;
   keys: ReadonlySet<string>;
   /** 서버 기록을 한 번이라도 받았는지 */
   loaded: boolean;
@@ -19,17 +20,34 @@ interface Progress {
 /** 한 번에 받는 장 수. DB는 한 요청에 최대 1,000줄까지만 돌려주므로 나누어 받습니다. */
 const PAGE_SIZE = 500;
 
-/** 읽은 장 전체(최대 1,189장). 하나라도 못 받으면 null */
+/**
+ * 그해의 기록으로 읽고 저장합니다.
+ * DB에 연도 칸이 아직 없으면(확장팩 재실행 전) 연도 없이 예전 방식으로 부릅니다.
+ */
+async function callForYear<
+  T extends { error: { code?: string } | null },
+>(
+  year: number,
+  call: (yearArg: { p_year?: number }) => PromiseLike<T>
+): Promise<T> {
+  const result = await call({ p_year: year });
+  return result.error?.code === "PGRST202" ? call({}) : result;
+}
+
+/** 그해에 읽은 장 전체(최대 1,189장). 하나라도 못 받으면 null */
 async function fetchAllChapterKeys(
   supabase: SupabaseClient,
-  token: string
+  token: string,
+  year: number
 ): Promise<Set<string> | null> {
   const keys = new Set<string>();
   for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .rpc("yoram_get_bible_progress", { p_token: token })
-      .order("chapter_key", { ascending: true })
-      .range(from, from + PAGE_SIZE - 1);
+    const { data, error } = await callForYear(year, (yearArg) =>
+      supabase
+        .rpc("yoram_get_bible_progress", { p_token: token, ...yearArg })
+        .order("chapter_key", { ascending: true })
+        .range(from, from + PAGE_SIZE - 1)
+    );
     if (error || !Array.isArray(data)) return null;
     for (const row of data as YoramBibleProgressRow[]) {
       keys.add(String(row.chapter_key));
@@ -79,12 +97,16 @@ function withKeys(
   return next;
 }
 
-/** 내가 읽은 장 기록. 홈의 오늘 말씀과 성경체크 화면이 함께 씁니다. */
-export function useBibleProgress(onError: (message: string) => void) {
+/** 내가 한 해 동안 읽은 장 기록. 홈의 오늘 말씀과 성경체크 화면이 함께 씁니다. */
+export function useBibleProgress(
+  year: number,
+  onError: (message: string) => void
+) {
   const { token, isAuthenticated } = useYoramAuth();
   const [state, setState] = useState(latest);
 
-  const current = token && state?.token === token ? state : null;
+  const owner = token ? `${year}:${token}` : null;
+  const current = owner && state?.owner === owner ? state : null;
   const checkedKeys = current?.keys ?? EMPTY;
 
   const apply = useCallback(
@@ -92,16 +114,16 @@ export function useBibleProgress(onError: (message: string) => void) {
       update: (keys: ReadonlySet<string>) => ReadonlySet<string>,
       fromServer = false
     ) => {
-      if (!token) return;
-      const base = latest?.token === token ? latest : null;
+      if (!owner) return;
+      const base = latest?.owner === owner ? latest : null;
       latest = {
-        token,
+        owner,
         keys: update(base?.keys ?? EMPTY),
         loaded: fromServer || base?.loaded === true,
       };
       setState(latest);
     },
-    [token]
+    [owner]
   );
 
   useEffect(() => {
@@ -110,11 +132,11 @@ export function useBibleProgress(onError: (message: string) => void) {
     if (!supabase) return;
 
     let active = true;
-    if (latest && latest.token !== token) recentTaps.clear();
+    if (latest && latest.owner !== owner) recentTaps.clear();
     const savedBeforeRequest = new Set(
       [...recentTaps.values()].filter((tap) => tap.saved)
     );
-    void fetchAllChapterKeys(supabase, token).then((keys) => {
+    void fetchAllChapterKeys(supabase, token, year).then((keys) => {
       if (!active || !keys) return;
       apply(() => mergeRecentTaps(keys, savedBeforeRequest), true);
     });
@@ -122,7 +144,7 @@ export function useBibleProgress(onError: (message: string) => void) {
     return () => {
       active = false;
     };
-  }, [isAuthenticated, token, apply]);
+  }, [isAuthenticated, token, year, owner, apply]);
 
   const toggleChapters = useCallback(
     async (keys: string[], checked: boolean) => {
@@ -133,16 +155,20 @@ export function useBibleProgress(onError: (message: string) => void) {
         return;
       }
 
-      const before = latest?.token === token ? latest.keys : EMPTY;
+      const before = latest?.owner === owner ? latest.keys : EMPTY;
       const changed = keys.filter((k) => before.has(k) !== checked);
       apply((prev) => withKeys(prev, changed, checked));
       for (const key of changed) recentTaps.set(key, { checked, saved: false });
 
       let message = "";
       try {
-        const { data, error } = await supabase.rpc(
-          "yoram_toggle_bible_chapters",
-          { p_token: token, p_chapter_keys: keys, p_checked: checked }
+        const { data, error } = await callForYear(year, (yearArg) =>
+          supabase.rpc("yoram_toggle_bible_chapters", {
+            p_token: token,
+            p_chapter_keys: keys,
+            p_checked: checked,
+            ...yearArg,
+          })
         );
         const res = data as YoramToggleBibleResponse | null;
         if (error || !res?.ok) {
@@ -167,7 +193,7 @@ export function useBibleProgress(onError: (message: string) => void) {
         }
       }
     },
-    [token, apply, onError]
+    [token, year, owner, apply, onError]
   );
 
   return { checkedKeys, loaded: current?.loaded === true, toggleChapters };

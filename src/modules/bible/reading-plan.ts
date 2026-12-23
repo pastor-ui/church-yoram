@@ -170,6 +170,14 @@ export function getReadingPlan(
   return plan;
 }
 
+/**
+ * 지금 읽는 해. 교적 앱에서 정한 시작 연도가 되기 전에는 시작 연도를 미리 보여 주고,
+ * 그 뒤로는 새해가 될 때마다 저절로 그해로 넘어갑니다.
+ */
+export function getPlanYear(startYear: number, now: Date): number {
+  return Math.max(startYear || 2027, now.getFullYear());
+}
+
 /** 오늘 날짜(로컬 기준)에 해당하는 읽기표 일자 반환 (2/29는 2/28로 봅니다) */
 export function getPlanDayFor(
   plan: readonly ReadingPlanDay[],

@@ -23,6 +23,7 @@ import { ReadingCalendar } from "./ReadingCalendar";
 import { ReadingRoad } from "./ReadingRoad";
 import {
   getPlanDayFor,
+  getPlanYear,
   getReadingPlan,
   READING_GOALS,
   type ReadingGoal,
@@ -65,7 +66,7 @@ export interface BibleCheckViewProps {
 export function BibleCheckView({ config }: BibleCheckViewProps) {
   const { ready } = useYoramAuth();
   const freshConfig = useFreshConfig(config);
-  const planYear = freshConfig.settings.bible_plan_year || 2027;
+  const planYear = getPlanYear(freshConfig.settings.bible_plan_year, new Date());
   const planEnabled = freshConfig.settings.bible_plan_enabled !== false;
   const { goal, setGoal, loaded } = useReadingGoal(planYear);
 
@@ -103,6 +104,7 @@ export function BibleCheckView({ config }: BibleCheckViewProps) {
 
   return (
     <BibleCheckContent
+      key={planYear}
       config={freshConfig}
       planYear={planYear}
       planEnabled={planEnabled}
@@ -126,7 +128,10 @@ function BibleCheckContent({
 }) {
   const { member, isAuthenticated } = useYoramAuth();
   const [toast, setToast] = useState("");
-  const { checkedKeys, loaded, toggleChapters } = useBibleProgress(setToast);
+  const { checkedKeys, loaded, toggleChapters } = useBibleProgress(
+    planYear,
+    setToast
+  );
 
   const plan = getReadingPlan(goal, planYear);
   const now = new Date();

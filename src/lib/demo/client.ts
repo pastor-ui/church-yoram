@@ -131,6 +131,15 @@ function seedPrayers(): Row[] {
   ];
 }
 
+const chapterRow = (year: unknown, key: string): Row => ({
+  id: `${year}:${key}`,
+  plan_year: year,
+  chapter_key: key,
+});
+
+const readChapters = (year: unknown) =>
+  readTable("bible_progress").filter((row) => row.plan_year === year);
+
 /**
  * 어제까지의 읽기표를 거의 다 읽고 이틀만 밀린 상태.
  * 신약만으로 바꿔 보아도 비어 보이지 않게, 신약 읽기표에서 지난 장도 함께 넣습니다.
@@ -155,7 +164,7 @@ function seedChapters(): Row[] {
   );
   return [...new Set(past)]
     .filter((key) => !unread.has(key))
-    .map((key) => ({ id: key, chapter_key: key }));
+    .map((key) => chapterRow(now.getFullYear(), key));
 }
 
 function leaderRosterRow(p: DemoPerson) {
@@ -290,17 +299,14 @@ const RPC: Record<string, (args: Row) => unknown> = {
 
   yoram_get_lunar_birthdays: () => [],
 
-  yoram_get_bible_progress: () => readTable("bible_progress"),
+  yoram_get_bible_progress: (args) => readChapters(args.p_year),
 
   yoram_toggle_bible_chapters: (args) => {
     for (const key of args.p_chapter_keys as string[]) {
-      saveRow(
-        "bible_progress",
-        key,
-        args.p_checked ? { id: key, chapter_key: key } : null
-      );
+      const row = chapterRow(args.p_year, key);
+      saveRow("bible_progress", String(row.id), args.p_checked ? row : null);
     }
-    return { ok: true, total_checked: readTable("bible_progress").length };
+    return { ok: true, total_checked: readChapters(args.p_year).length };
   },
 
   yoram_submit_prayer: (args) => {

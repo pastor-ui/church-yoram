@@ -7,7 +7,7 @@ import { Card } from "@/design-system";
 import type { YoramPublicSettings } from "@/lib/types";
 import { MemberAuthSheet, useYoramAuth } from "@/modules/auth";
 import { ReadingActions } from "./ReadingActions";
-import { getPlanDayFor, getReadingPlan } from "./reading-plan";
+import { getPlanDayFor, getPlanYear, getReadingPlan } from "./reading-plan";
 import { useBibleProgress } from "./use-bible-progress";
 import { useReadingGoal } from "./use-reading-goal";
 
@@ -46,13 +46,12 @@ function TodayReading({ title, settings }: TodayReadingCardProps) {
   const { isAuthenticated } = useYoramAuth();
   const [authOpen, setAuthOpen] = useState(false);
   const [error, setError] = useState("");
-  const { checkedKeys, toggleChapters } = useBibleProgress(setError);
-
-  const planYear = settings.bible_plan_year || 2027;
-  const { goal, loaded: goalLoaded } = useReadingGoal(planYear);
-  const plan = getReadingPlan(goal ?? "ALL", planYear);
 
   const now = new Date();
+  const planYear = getPlanYear(settings.bible_plan_year, now);
+  const { checkedKeys, toggleChapters } = useBibleProgress(planYear, setError);
+  const { goal, loaded: goalLoaded } = useReadingGoal(planYear);
+  const plan = getReadingPlan(goal ?? "ALL", planYear);
   const notStarted = now.getFullYear() < planYear;
   const day = notStarted ? plan[0] : getPlanDayFor(plan, now);
   const isDone = (keys: string[]) =>

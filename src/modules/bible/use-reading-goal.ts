@@ -18,16 +18,16 @@ export function useReadingGoal(year: number) {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
+    let savedGoal: ReadingGoal | null = null;
     try {
       const [savedYear, saved] = (
         window.localStorage.getItem(STORAGE_KEY) ?? ""
       ).split(":");
-      if (savedYear === String(year) && isReadingGoal(saved)) {
-        setGoalState(saved);
-      }
+      if (savedYear === String(year) && isReadingGoal(saved)) savedGoal = saved;
     } catch {
       // 저장소를 못 쓰면 매번 고르게 둡니다
     }
+    setGoalState(savedGoal);
     setLoaded(true);
   }, [year]);
 

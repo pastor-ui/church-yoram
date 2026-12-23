@@ -15,7 +15,19 @@
 
 [![설치하기](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fpastor-ui%2Fchurch-yoram&project-name=church-yoram&repository-name=church-yoram&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22supabase%22%2C%22productSlug%22%3A%22supabase%22%2C%22protocol%22%3A%22storage%22%2C%22allowConnectExistingProduct%22%3Atrue%7D%5D)
 
-> Supabase를 고르는 칸에서는 새로 만들지 말고 **교적 앱을 설치할 때 만든 저장소**를 고릅니다. 붙여 넣을 값은 없습니다.
+1. 이름은 그대로 두고 **Create**를 누릅니다.
+2. **Supabase** 옆의 **Add**를 누릅니다.
+3. ⚠️ **Existing Database**라고 적힌 줄의 **Connect**를 누릅니다. 교적 앱을 설치할 때 만든 저장소입니다. 새로 만드는 윗줄의 Add는 누르지 마세요. 교적과 이어지지 않습니다.
+
+   <img src="docs/install/1-add.png" width="420" alt="Supabase 옆의 Add 단추"> <img src="docs/install/2-connect.png" width="380" alt="Existing Database 줄의 Connect 단추">
+
+4. **Acknowledge and Continue**를 누릅니다. 교적과 요람이 같은 저장소를 함께 쓴다는 확인입니다.
+
+   <img src="docs/install/3-continue.png" width="380" alt="Acknowledge and Continue 단추">
+
+5. 배포가 저절로 시작됩니다. 1~5분 뒤 **Visit**를 누르면 우리 교회 요람이 열립니다. 그 주소를 성도님들께 알려 주시면 됩니다.
+
+> 3번 화면에 "자료가 바뀔 수 있다(may replace current data)"는 영어 안내가 보여도 괜찮습니다. 요람을 설치해도 교적 자료는 그대로입니다.
 
 ---
 

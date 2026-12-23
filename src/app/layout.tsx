@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_KR } from "next/font/google";
 import { CARD_THEME_INIT_SCRIPT, FontScaleProvider } from "@/design-system";
+import { INSTALL_PROMPT_INIT_SCRIPT } from "@/lib/install-prompt";
 import { YoramAuthProvider } from "@/modules/auth";
 import "./globals.css";
 
@@ -60,7 +61,10 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: FONT_SCALE_INIT_SCRIPT + CARD_THEME_INIT_SCRIPT,
+            __html:
+              FONT_SCALE_INIT_SCRIPT +
+              CARD_THEME_INIT_SCRIPT +
+              INSTALL_PROMPT_INIT_SCRIPT,
           }}
         />
       </head>

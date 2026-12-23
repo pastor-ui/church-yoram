@@ -143,6 +143,7 @@ export async function loadLeaderGroups(
 
 /**
  * 담당 소그룹 명단 로드 (church-admin install.sql RLS 100% 호환)
+ * - 불러오지 못하면 예외를 던짐 (빈 명단으로 보이지 않게)
  * - pastor: members 테이블 직접 조회
  * - leader: leader_roster() SECURITY DEFINER RPC 사용 (members 직접 SELECT 불가)
  */
@@ -161,7 +162,8 @@ export async function loadGroupRoster(
       .from("members")
       .select("id, name, cell_group_id, status, data");
 
-    if (!error && Array.isArray(data)) {
+    if (error) throw error;
+    if (Array.isArray(data)) {
       rawList = data.map((row) => {
         const d = (row.data ?? {}) as Record<string, unknown>;
         return {
@@ -181,7 +183,8 @@ export async function loadGroupRoster(
     }
   } else {
     const { data, error } = await client.rpc("leader_roster");
-    if (!error && Array.isArray(data)) {
+    if (error) throw error;
+    if (Array.isArray(data)) {
       rawList = data.map((item: Record<string, unknown>) => ({
         id: String(item.id ?? ""),
         name: String(item.name ?? ""),
@@ -213,6 +216,7 @@ export async function loadGroupRoster(
   return { activeMembers, absentees };
 }
 
+/** 고른 주일에 출석한 구성원. 불러오지 못하면 예외를 던짐 (모두 결석으로 보이지 않게) */
 export async function loadSundayAttendanceForMembers(
   client: SupabaseClient,
   date: string,
@@ -226,7 +230,7 @@ export async function loadSundayAttendanceForMembers(
     .eq("att_date", date)
     .in("member_id", memberIds);
 
-  if (error || !Array.isArray(data)) return new Set();
+  if (error) throw error;
   return new Set(data.map((r) => String(r.member_id)));
 }
 
@@ -256,6 +260,7 @@ export async function setSundayAttendanceRow(
   return error ? { ok: false, error: error.message } : { ok: true };
 }
 
+/** 고른 주일의 한 줄 보고. 불러오지 못하면 예외를 던짐 */
 export async function loadLeaderReportsForDate(
   client: SupabaseClient,
   groupId: string,
@@ -266,7 +271,7 @@ export async function loadLeaderReportsForDate(
     .select("id, group_id, data")
     .eq("group_id", groupId);
 
-  if (error || !Array.isArray(data)) return [];
+  if (error) throw error;
 
   const out: LeaderReportRow[] = [];
   for (const row of data) {

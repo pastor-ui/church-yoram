@@ -49,11 +49,13 @@ church-yoram/
    │  └─ IconRenderer.tsx           # yoram_cards.icon 문자열 → Lucide 아이콘 매핑
    │
    ├─ lib/                          # 공용 인프라 · DB · 인증 · 로컬 저장소
-   │  ├─ types.ts                   # yoram_public_settings / splitMode·coverSheet·templateOverlay 메타 / 8개 RPC 타입
+   │  ├─ types.ts                   # yoram_public_settings / splitMode·coverSheet·templateOverlay 메타 / 9개 RPC 타입
    │  ├─ supabase.ts                # Supabase anon 클라이언트 + 리더 전용 Auth 클라이언트
    │  ├─ yoram-config.ts            # DB 공개 설정·카드·주보 분할 메타·공지 배너 로드 (페이지용은 실패 시 직전 화면 유지)
    │  ├─ use-fresh-config.ts        # 미리 만든 화면을 보여 준 뒤 최신 설정으로 바꾸는 훅
    │  ├─ yoram-auth.ts              # 교인 간편 인증(yoram_verify_member / yoram_validate_session)
+   │  ├─ install-prompt.ts          # 브라우저의 "홈 화면에 추가" 신호를 화면이 뜨기 전에 받아 보관 (use-install-prompt.ts 훅으로 사용)
+   │  ├─ lunar.ts                   # 음력 생일이 이번 달 양력 며칠인지 계산
    │  └─ verse-idb.ts               # 내 말씀카드와 홈 자리 · 색을 폰에만 보관 (IndexedDB)
    │
    └─ modules/                      # 기능·역할별 독립 모듈 (레고 블록 구조)

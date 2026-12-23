@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   AlertCircle,
   Check,
@@ -141,6 +147,17 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
   const [reports, setReports] = useState<LeaderReportRow[]>([]);
   const [prayers, setPrayers] = useState<GroupPrayerRow[]>([]);
   const [dataLoading, setDataLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  // 화면에 담긴 자료가 어느 목장 · 날짜의 것인지. 고른 것과 다르면 보여주지 않습니다.
+  const workspaceKey = `${selectedGroupId}|${selectedDate}`;
+  const [loadedKey, setLoadedKey] = useState("");
+  const workspaceReady = loadedKey === workspaceKey;
+  /** 지금 고른 목장 · 날짜 (저장이 끝난 뒤 화면이 바뀌었는지 확인용) */
+  const currentKeyRef = useRef("");
+  /** 마지막 불러오기 번호. 늦게 도착한 이전 응답은 버립니다. */
+  const loadRequestRef = useRef(0);
+
   const [busyPrayerId, setBusyPrayerId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
 
@@ -206,7 +223,12 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
     const client = getLeaderAuthSupabaseClient();
     if (!client || !profile || !selectedGroupId) return;
 
+    const request = ++loadRequestRef.current;
+    const key = `${selectedGroupId}|${selectedDate}`;
+    currentKeyRef.current = key;
+
     setDataLoading(true);
+    setLoadFailed(false);
     try {
       const [{ activeMembers: active, absentees: abs }, rep, prs] =
         await Promise.all([
@@ -229,14 +251,19 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
         selectedDate,
         allIds
       );
+      if (request !== loadRequestRef.current) return;
 
       setActiveMembers(sortedActive);
       setAbsentees(abs);
       setPresentIds(present);
       setReports(rep);
       setPrayers(prs);
+      setLoadedKey(key);
+    } catch {
+      if (request !== loadRequestRef.current) return;
+      setLoadFailed(true);
     } finally {
-      setDataLoading(false);
+      if (request === loadRequestRef.current) setDataLoading(false);
     }
   }, [profile, selectedGroupId, selectedDate, groups]);
 
@@ -280,6 +307,11 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
     if (client) {
       await client.auth.signOut();
     }
+    loadRequestRef.current++;
+    currentKeyRef.current = "";
+    setLoadedKey("");
+    setDataLoading(false);
+    setLoadFailed(false);
     setProfile(null);
     setGroups([]);
     setSelectedGroupId("");
@@ -290,6 +322,7 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
     const client = getLeaderAuthSupabaseClient();
     if (!client) return;
 
+    const key = workspaceKey;
     const nextPresent = !presentIds.has(memberId);
     setPresentIds((prev) => {
       const next = new Set(prev);
@@ -306,12 +339,14 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
     );
 
     if (!res.ok) {
-      setPresentIds((prev) => {
-        const next = new Set(prev);
-        if (nextPresent) next.delete(memberId);
-        else next.add(memberId);
-        return next;
-      });
+      if (currentKeyRef.current === key) {
+        setPresentIds((prev) => {
+          const next = new Set(prev);
+          if (nextPresent) next.delete(memberId);
+          else next.add(memberId);
+          return next;
+        });
+      }
       showToast("출석 저장에 실패했습니다. 권한이나 네트워크를 확인해 주세요.");
     }
   };
@@ -338,12 +373,16 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
       return false;
     }
 
-    const refreshed = await loadLeaderReportsForDate(
-      client,
-      selectedGroupId,
-      selectedDate
-    );
-    setReports(refreshed);
+    try {
+      const refreshed = await loadLeaderReportsForDate(
+        client,
+        selectedGroupId,
+        selectedDate
+      );
+      if (currentKeyRef.current === workspaceKey) setReports(refreshed);
+    } catch {
+      // 저장은 끝났으므로 적은 글을 그대로 둡니다
+    }
     return true;
   };
 
@@ -575,10 +614,12 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="font-bold text-deep">주일 날짜</span>
                 <div className="flex items-center gap-1.5">
-                  <Badge tone="muted" className="tabular-nums text-primary">
-                    출석 {activePresentCount} / {activeMembers.length}명
-                  </Badge>
-                  {absenteePresentCount > 0 && (
+                  {workspaceReady && (
+                    <Badge tone="muted" className="tabular-nums text-primary">
+                      출석 {activePresentCount} / {activeMembers.length}명
+                    </Badge>
+                  )}
+                  {workspaceReady && absenteePresentCount > 0 && (
                     <Badge tone="sun" className="tabular-nums">
                       +장결 {absenteePresentCount}
                     </Badge>
@@ -620,8 +661,39 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                 주세요.
               </p>
             </Card>
+          ) : !workspaceReady ? (
+            <Card className="py-10 flex flex-col items-center justify-center gap-3 text-center">
+              {loadFailed ? (
+                <>
+                  <p className="text-base font-bold text-deep">
+                    출석을 불러오지 못했습니다
+                  </p>
+                  <p className="text-sm text-sub">
+                    인터넷 연결을 확인하고 다시 눌러 주세요.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="secondary"
+                    onClick={() => void loadGroupWorkspace()}
+                  >
+                    <RefreshCw className="w-4 h-4 text-primary" />
+                    <span>다시 불러오기</span>
+                  </Button>
+                </>
+              ) : (
+                <Loader2 className="w-5 h-5 animate-spin text-primary" />
+              )}
+            </Card>
           ) : (
             <>
+              {loadFailed && (
+                <Card tone="danger">
+                  <p className="text-sm font-medium text-danger">
+                    새로 불러오지 못해 이전 내용을 보여드리고 있습니다.
+                  </p>
+                </Card>
+              )}
+
               {/* 1. 우리 소그룹 실시간 기도요청 */}
               <Card className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -827,7 +899,7 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
                   </ul>
                 )}
 
-                {absentees.length > 0 && (
+                {!dataLoading && absentees.length > 0 && (
                   <div className="border-t border-dashed border-line bg-ground p-3 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                       <span className="font-bold text-primary">

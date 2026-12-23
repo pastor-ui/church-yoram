@@ -146,6 +146,8 @@ export interface YoramDirectoryRow {
   household_name: string;
   family_member_ids: string[];
   birth_mmdd: string | null;
+  /** birth_mmdd가 음력 날짜인지 */
+  birth_is_lunar?: boolean;
 }
 
 export interface YoramBirthdayRow {
@@ -153,6 +155,16 @@ export interface YoramBirthdayRow {
   name: string;
   position: string;
   group_name: string;
+  /** 이번 달 며칠인지 (음력 생일은 올해 양력 날짜) */
+  birth_day: number;
+}
+
+export interface YoramLunarBirthdayRow {
+  id: string;
+  name: string;
+  position: string;
+  group_name: string;
+  birth_month: number;
   birth_day: number;
 }
 

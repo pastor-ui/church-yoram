@@ -1,5 +1,11 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseClient } from "@/lib/supabase";
-import type { YoramBirthdayRow, YoramDirectoryRow } from "@/lib/types";
+import { lunarDaysInMonth } from "@/lib/lunar";
+import type {
+  YoramBirthdayRow,
+  YoramDirectoryRow,
+  YoramLunarBirthdayRow,
+} from "@/lib/types";
 
 const CACHE_DB_NAME = "church-yoram-directory-cache-v1";
 const CACHE_DB_VERSION = 1;
@@ -64,8 +70,10 @@ async function readCache<T>(key: string): Promise<CacheEntry<T> | null> {
   });
 }
 
-async function writeCache<T>(key: string, data: T): Promise<number> {
+async function writeCache<T>(key: string, data: T[]): Promise<number> {
   const fetchedAt = Date.now();
+  // 요람이 꺼져 있으면 서버가 빈 목록을 주므로, 다시 켠 뒤까지 빈 화면이 남지 않게 합니다
+  if (data.length === 0) return fetchedAt;
   const db = await openCacheDb();
   if (!db) return fetchedAt;
   return new Promise((resolve) => {
@@ -109,6 +117,26 @@ export async function clearDirectoryCache(): Promise<void> {
   });
 }
 
+/** 음력 생일 성도. DB에 이 기능이 아직 없으면(확장팩 재실행 전) 빈 목록, 못 받으면 null */
+async function fetchLunarBirthdays(
+  supabase: SupabaseClient,
+  token: string
+): Promise<YoramLunarBirthdayRow[] | null> {
+  const { data, error } = await supabase.rpc("yoram_get_lunar_birthdays", {
+    p_token: token,
+  });
+  if (error) return error.code === "PGRST202" ? [] : null;
+  if (!Array.isArray(data)) return [];
+  return data.map((r: Record<string, unknown>) => ({
+    id: String(r.id ?? ""),
+    name: String(r.name ?? ""),
+    position: String(r.position ?? ""),
+    group_name: String(r.group_name ?? ""),
+    birth_month: Number(r.birth_month ?? 0),
+    birth_day: Number(r.birth_day ?? 0),
+  }));
+}
+
 export async function fetchDirectoryWithCache(
   token: string,
   options?: { forceRefresh?: boolean }
@@ -140,9 +168,10 @@ export async function fetchDirectoryWithCache(
     };
   }
 
-  const { data, error } = await supabase.rpc("yoram_get_directory", {
-    p_token: token,
-  });
+  const [{ data, error }, lunarRows] = await Promise.all([
+    supabase.rpc("yoram_get_directory", { p_token: token }),
+    fetchLunarBirthdays(supabase, token),
+  ]);
 
   if (error) {
     return {
@@ -153,6 +182,7 @@ export async function fetchDirectoryWithCache(
     };
   }
 
+  const lunarIds = new Set(lunarRows?.map((r) => r.id));
   const rows: YoramDirectoryRow[] = Array.isArray(data)
     ? data.map((r: Record<string, unknown>) => ({
         id: String(r.id ?? ""),
@@ -170,15 +200,19 @@ export async function fetchDirectoryWithCache(
           ? r.family_member_ids.map(String)
           : [],
         birth_mmdd: typeof r.birth_mmdd === "string" ? r.birth_mmdd : null,
+        birth_is_lunar: lunarIds.has(String(r.id ?? "")),
       }))
     : [];
 
-  const fetchedAt = await writeCache(cacheKey, rows);
+  const fetchedAt = lunarRows
+    ? await writeCache(cacheKey, rows)
+    : Date.now();
   return { rows, fetchedAt, fromCache: false };
 }
 
 export async function fetchBirthdaysWithCache(
   token: string,
+  year: number,
   month: number,
   options?: { forceRefresh?: boolean }
 ): Promise<{
@@ -186,7 +220,7 @@ export async function fetchBirthdaysWithCache(
   fetchedAt: number;
   fromCache: boolean;
 }> {
-  const cacheKey = `birthdays:${month}`;
+  const cacheKey = `birthdays:${year}-${month}`;
   if (!options?.forceRefresh) {
     const cached = await readCache<YoramBirthdayRow[]>(cacheKey);
     if (cached) {
@@ -203,23 +237,43 @@ export async function fetchBirthdaysWithCache(
     return { rows: [], fetchedAt: Date.now(), fromCache: false };
   }
 
-  const { data, error } = await supabase.rpc("yoram_get_birthdays", {
-    p_token: token,
-    p_month: month,
-  });
+  const [{ data, error }, lunarRows] = await Promise.all([
+    supabase.rpc("yoram_get_birthdays", { p_token: token, p_month: month }),
+    fetchLunarBirthdays(supabase, token),
+  ]);
 
   if (error || !Array.isArray(data)) {
     return { rows: [], fetchedAt: Date.now(), fromCache: false };
   }
 
-  const rows: YoramBirthdayRow[] = data.map((r: Record<string, unknown>) => ({
+  const solarRows = data.map((r: Record<string, unknown>) => ({
     id: String(r.id ?? ""),
     name: String(r.name ?? ""),
     position: String(r.position ?? ""),
     group_name: String(r.group_name ?? ""),
     birth_day: Number(r.birth_day ?? 0),
   }));
+  const solarDayByLunar = lunarDaysInMonth(year, month);
+  const lunarThisMonth = (lunarRows ?? []).flatMap((r) => {
+    const day = solarDayByLunar.get(`${r.birth_month}-${r.birth_day}`);
+    return day === undefined
+      ? []
+      : [
+          {
+            id: r.id,
+            name: r.name,
+            position: r.position,
+            group_name: r.group_name,
+            birth_day: day,
+          },
+        ];
+  });
+  const rows: YoramBirthdayRow[] = [...solarRows, ...lunarThisMonth].sort(
+    (a, b) => a.birth_day - b.birth_day || a.name.localeCompare(b.name, "ko")
+  );
 
-  const fetchedAt = await writeCache(cacheKey, rows);
+  const fetchedAt = lunarRows
+    ? await writeCache(cacheKey, rows)
+    : Date.now();
   return { rows, fetchedAt, fromCache: false };
 }

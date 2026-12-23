@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseClient } from "@/lib/supabase";
 import type {
   YoramBibleProgressRow,
@@ -13,6 +14,28 @@ interface Progress {
   keys: ReadonlySet<string>;
   /** 서버 기록을 한 번이라도 받았는지 */
   loaded: boolean;
+}
+
+/** 한 번에 받는 장 수. DB는 한 요청에 최대 1,000줄까지만 돌려주므로 나누어 받습니다. */
+const PAGE_SIZE = 500;
+
+/** 읽은 장 전체(최대 1,189장). 하나라도 못 받으면 null */
+async function fetchAllChapterKeys(
+  supabase: SupabaseClient,
+  token: string
+): Promise<Set<string> | null> {
+  const keys = new Set<string>();
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .rpc("yoram_get_bible_progress", { p_token: token })
+      .order("chapter_key", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error || !Array.isArray(data)) return null;
+    for (const row of data as YoramBibleProgressRow[]) {
+      keys.add(String(row.chapter_key));
+    }
+    if (data.length < PAGE_SIZE) return keys;
+  }
 }
 
 interface RecentTap {
@@ -91,12 +114,8 @@ export function useBibleProgress(onError: (message: string) => void) {
     const savedBeforeRequest = new Set(
       [...recentTaps.values()].filter((tap) => tap.saved)
     );
-    void Promise.resolve(
-      supabase.rpc("yoram_get_bible_progress", { p_token: token })
-    ).then(({ data, error }) => {
-      if (!active || error || !Array.isArray(data)) return;
-      const rows = data as YoramBibleProgressRow[];
-      const keys = new Set(rows.map((r) => String(r.chapter_key)));
+    void fetchAllChapterKeys(supabase, token).then((keys) => {
+      if (!active || !keys) return;
       apply(() => mergeRecentTaps(keys, savedBeforeRequest), true);
     });
 

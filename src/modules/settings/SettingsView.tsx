@@ -21,16 +21,12 @@ import {
   Card,
   useFontScale,
 } from "@/design-system";
+import { useInstallPrompt } from "@/lib/use-install-prompt";
 import {
   MemberAuthSheet,
   ProfileRequestSheet,
   useYoramAuth,
 } from "@/modules/auth";
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
 
 export interface SettingsViewProps {
   churchName: string;
@@ -47,38 +43,22 @@ export function SettingsView({
   const { member, isAuthenticated, logout } = useYoramAuth();
 
   const [guideTab, setGuideTab] = useState<"android" | "ios">("android");
-  const [deferredPrompt, setDeferredPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
+  const installApp = useInstallPrompt();
   const [installedMsg, setInstalledMsg] = useState("");
   const [authSheetOpen, setAuthSheetOpen] = useState(false);
   const [profileSheetOpen, setProfileSheetOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
     if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
       setGuideTab("ios");
     }
-
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-    };
   }, []);
 
   const handleInstallApp = async () => {
-    if (!deferredPrompt) return;
-    await deferredPrompt.prompt();
-    const choice = await deferredPrompt.userChoice;
-    if (choice.outcome === "accepted") {
+    if (await installApp?.()) {
       setInstalledMsg("홈 화면에 요람 앱이 추가되었습니다.");
     }
-    setDeferredPrompt(null);
   };
 
   return (
@@ -239,7 +219,7 @@ export function SettingsView({
             </div>
           </div>
 
-          {deferredPrompt && (
+          {installApp && (
             <Button
               variant="primary"
               size="primary"

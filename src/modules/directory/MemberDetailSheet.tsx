@@ -144,7 +144,10 @@ export function MemberDetailSheet({
             {birthKorean && (
               <p className="text-sm text-sub flex items-center gap-1.5 tabular-nums">
                 <Cake className="w-4 h-4 text-primary shrink-0" />
-                <span>생일: {birthKorean}</span>
+                <span>
+                  생일: {member.birth_is_lunar && "음력 "}
+                  {birthKorean}
+                </span>
               </p>
             )}
 

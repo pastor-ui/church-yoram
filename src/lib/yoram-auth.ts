@@ -168,6 +168,8 @@ export async function verifyMemberAccount(params: {
 export async function validateMemberSession(token: string): Promise<
   | { status: "valid"; member: YoramSessionMember }
   | { status: "invalid" }
+  /** 교회에서 요람을 잠시 꺼 둠. 인증은 그대로 두었다가 다시 켜지면 이어서 씁니다. */
+  | { status: "paused" }
   | { status: "offline" }
 > {
   const supabase = getSupabaseClient();
@@ -181,7 +183,14 @@ export async function validateMemberSession(token: string): Promise<
 
     const res = data as YoramValidateSessionResponse | null;
     if (!res?.ok || !res.member) {
-      return { status: "invalid" };
+      // 요람이 꺼져 있을 때도 서버는 같은 답을 주므로, 인증을 지우기 전에 확인합니다
+      const settings = await supabase
+        .from("yoram_public_settings")
+        .select("enabled")
+        .eq("id", 1)
+        .maybeSingle();
+      if (settings.error) return { status: "offline" };
+      return { status: settings.data?.enabled === false ? "paused" : "invalid" };
     }
 
     return {

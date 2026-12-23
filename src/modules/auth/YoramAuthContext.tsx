@@ -59,21 +59,15 @@ export function YoramAuthProvider({
 
   useEffect(() => {
     let active = true;
-    const stored = readStoredSession();
+    let paused = false;
 
-    if (!stored) {
-      setReady(true);
-      return;
-    }
-
-    // 낙관적 복원 후 서버 세션 조용히 검증
-    setSession(stored);
-    setReady(true);
-
-    void validateMemberSession(stored.token).then((result) => {
-      if (!active) return;
-      if (result.status === "invalid") {
-        clearStoredSession();
+    const validate = async (stored: YoramAuthSession) => {
+      const result = await validateMemberSession(stored.token);
+      // 확인하는 동안 인증을 해제했거나 다시 인증했으면 그 상태를 따릅니다
+      if (!active || readStoredSession()?.token !== stored.token) return;
+      paused = result.status === "paused";
+      if (result.status === "invalid" || result.status === "paused") {
+        if (result.status === "invalid") clearStoredSession();
         void clearDirectoryCache();
         setSession(null);
       } else if (result.status === "valid") {
@@ -84,10 +78,27 @@ export function YoramAuthProvider({
         writeStoredSession(refreshed);
         setSession(refreshed);
       }
-    });
+    };
+
+    // 낙관적 복원 후 서버 세션 조용히 검증
+    const stored = readStoredSession();
+    if (stored) {
+      setSession(stored);
+      void validate(stored);
+    }
+    setReady(true);
+
+    // 요람이 꺼져 있던 동안 열어 둔 화면은, 다시 돌아왔을 때 켜졌는지 확인합니다
+    const onVisible = () => {
+      if (!paused || document.visibilityState !== "visible") return;
+      const kept = readStoredSession();
+      if (kept) void validate(kept);
+    };
+    document.addEventListener("visibilitychange", onVisible);
 
     return () => {
       active = false;
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 

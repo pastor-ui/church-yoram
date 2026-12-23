@@ -27,6 +27,7 @@ export function BirthdaysBand({
 }: BirthdaysBandProps) {
   const { token, member, isAuthenticated, ready } = useYoramAuth();
   const now = new Date();
+  const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
   const monthStr = String(currentMonth).padStart(2, "0");
 
@@ -48,7 +49,7 @@ export function BirthdaysBand({
     setLoading(true);
 
     void Promise.all([
-      fetchBirthdaysWithCache(token, currentMonth),
+      fetchBirthdaysWithCache(token, currentYear, currentMonth),
       fetchDirectoryWithCache(token),
     ])
       .then(([bRes, dRes]) => {
@@ -63,7 +64,7 @@ export function BirthdaysBand({
     return () => {
       active = false;
     };
-  }, [isAuthenticated, token, currentMonth]);
+  }, [isAuthenticated, token, currentYear, currentMonth]);
 
   const handleChipClick = (row: YoramBirthdayRow) => {
     const found = directoryRows.find((m) => m.id === row.id);

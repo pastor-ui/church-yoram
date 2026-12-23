@@ -18,6 +18,9 @@ import {
 } from "@/lib/yoram-auth";
 import { clearDirectoryCache } from "@/modules/directory/directory-cache";
 
+/** 열어 둔 화면으로 돌아왔을 때 인증을 다시 확인하는 간격 */
+const RECHECK_MS = 10 * 60 * 1000;
+
 interface YoramAuthContextValue {
   session: YoramAuthSession | null;
   member: YoramSessionMember | null;
@@ -60,8 +63,10 @@ export function YoramAuthProvider({
   useEffect(() => {
     let active = true;
     let paused = false;
+    let checkedAt = 0;
 
     const validate = async (stored: YoramAuthSession) => {
+      checkedAt = Date.now();
       const result = await validateMemberSession(stored.token);
       // 확인하는 동안 인증을 해제했거나 다시 인증했으면 그 상태를 따릅니다
       if (!active || readStoredSession()?.token !== stored.token) return;
@@ -88,9 +93,11 @@ export function YoramAuthProvider({
     }
     setReady(true);
 
-    // 요람이 꺼져 있던 동안 열어 둔 화면은, 다시 돌아왔을 때 켜졌는지 확인합니다
+    // 닫지 않고 둔 화면도 다시 돌아왔을 때 확인합니다. 교회에서 이 휴대폰의 인증을 끊었으면
+    // 여기서 풀리고, 요람이 꺼져 있었으면 켜졌는지 봅니다
     const onVisible = () => {
-      if (!paused || document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible") return;
+      if (!paused && Date.now() - checkedAt < RECHECK_MS) return;
       const kept = readStoredSession();
       if (kept) void validate(kept);
     };

@@ -7,7 +7,7 @@ church-yoram/
 ├─ PLAN.md                          # 전체 기획 · 3단 권한 분리 · 리뉴얼 기능 요약
 ├─ DESIGN_SYSTEM.md                 # 디자인 규칙 (말씀카드 색 · 글씨 · 컴포넌트)
 ├─ PROJECT_MAP.md                   # 폴더·모듈 구조 지도 (본 문서)
-├─ .github/workflows/update.yml     # 새 버전 받기 (설치 단추로 만든 교회에서만 동작, scripts/update-from-upstream.sh 실행)
+├─ scripts/update-from-upstream.sh  # 새 버전 반영 (자동으로 받기를 켠 교회의 GitHub 가 실행. 켜는 단추는 교적 앱에 있음)
 ├─ docs/install/                    # 안내서(README)에 쓰는 설치 화면 그림
 ├─ README.md                        # 타 교회용 설치 · Vercel 원클릭 배포 · 라이선스 안내
 ├─ LICENSE                          # 비영리 교회 무료 사용 / 상업 재판매 금지 라이선스

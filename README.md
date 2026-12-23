@@ -11,9 +11,11 @@
 
 모든 교회와 비영리 목회 현장에서 **무료로 설치하고, 고쳐 쓰고, 나누어 주셔도 좋습니다.** 유료 판매·영리 구독 서비스 등 상업적 용도로는 사용할 수 없으며, 나누실 때는 출처를 남겨 주세요. ([사용 조건과 책임 안내](#사용-조건과-책임-안내))
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fpastor-ui%2Fchurch-yoram&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,NEXT_PUBLIC_CHURCH_NAME&envDescription=church-admin%EA%B3%BC%20%EB%8F%99%EC%9D%BC%ED%95%9C%20Supabase%20Project%20URL%2C%20anon%20key%2C%20%EA%B5%90%ED%9A%8C%EB%AA%85%EC%9D%84%20%EC%9E%85%EB%A0%A5%ED%95%B4%20%EC%A3%BC%EC%84%B8%EC%9A%94&envLink=https%3A%2F%2Fgithub.com%2Fpastor-ui%2Fchurch-yoram%23readme&project-name=church-yoram&repository-name=church-yoram)
+교적 앱(`church-admin`)을 **설치 단추로 설치한 교회**는 교적 앱의 **교회 설정 > 요람 앱 관리 > 요람 앱 만들기**를 누르면 됩니다. 아래 단추도 같은 곳으로 갑니다.
 
-> 위 버튼은 **2단계**에서 누릅니다. 먼저 1단계(Supabase 확장 SQL 실행)를 완료해 주세요.
+[![설치하기](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fpastor-ui%2Fchurch-yoram&project-name=church-yoram&repository-name=church-yoram&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22supabase%22%2C%22productSlug%22%3A%22supabase%22%2C%22protocol%22%3A%22storage%22%2C%22allowConnectExistingProduct%22%3Atrue%7D%5D)
+
+> Supabase를 고르는 칸에서는 새로 만들지 말고 **교적 앱을 설치할 때 만든 저장소**를 고릅니다. 붙여 넣을 값은 없습니다.
 
 ---
 
@@ -38,7 +40,9 @@
 
 ---
 
-## 설치 및 원클릭 배포 안내
+## 직접 설치하기
+
+교적 앱을 설치 단추로 설치했다면 위 단추만 누르면 됩니다. 아래는 Supabase 값을 직접 붙여 넣어 설치한 교회를 위한 순서입니다.
 
 ### ① Supabase 요람 확장팩 SQL 실행
 1. 기존 `church-admin`의 `supabase/install.sql`이 적용된 Supabase 프로젝트를 준비합니다.
@@ -46,7 +50,9 @@
 3. 결과에 **"요람 확장팩 설치 완료"**가 표시되면 준비 끝입니다.
 
 ### ② Vercel 원클릭 배포
-1. 이 문서 상단의 **Deploy with Vercel** 버튼을 눌러 GitHub 계정으로 로그인합니다.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fpastor-ui%2Fchurch-yoram&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,NEXT_PUBLIC_CHURCH_NAME&envDescription=church-admin%EA%B3%BC%20%EB%8F%99%EC%9D%BC%ED%95%9C%20Supabase%20Project%20URL%2C%20anon%20key%2C%20%EA%B5%90%ED%9A%8C%EB%AA%85%EC%9D%84%20%EC%9E%85%EB%A0%A5%ED%95%B4%20%EC%A3%BC%EC%84%B8%EC%9A%94&envLink=https%3A%2F%2Fgithub.com%2Fpastor-ui%2Fchurch-yoram%23readme&project-name=church-yoram&repository-name=church-yoram)
+
+1. 위 **Deploy** 버튼을 눌러 GitHub 계정으로 로그인합니다.
 2. 저장소는 **Private(비공개)**로 생성합니다.
 3. 환경변수 3개(구글 드라이브 주보 연동 시 선택 1개 추가)를 입력합니다.
    - `NEXT_PUBLIC_SUPABASE_URL` → `church-admin`과 동일한 Supabase **Project URL**
@@ -67,6 +73,12 @@
 - `NEXT_PUBLIC_YORAM_DEMO` → `1`
 
 지어낸 교인·주보·말씀카드가 들어 있고, 인증 없이 바로 열립니다. 체험용 주소는 Supabase에 연결하지 않으며, 화면에서 적은 내용은 보는 분의 휴대폰에만 남습니다. **실제로 쓰는 요람 프로젝트에는 이 값을 넣지 마세요.**
+
+---
+
+## 새 버전 받기
+
+설치 단추로 설치한 교회는 매주 화요일 새벽에 자동으로 받습니다. 바로 받으려면 내 GitHub 저장소의 **Actions > 새 버전 받기 > Run workflow**를 누릅니다. 코드를 직접 고친 저장소는 건너뜁니다.
 
 ---
 

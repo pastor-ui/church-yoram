@@ -1,12 +1,22 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { demo } from "./demo";
 
+/**
+ * 공개 키: 직접 붙여 넣어 설치한 교회는 ANON_KEY,
+ * 설치 단추로 만든 교회는 Vercel 이 자동으로 넣어 주는 PUBLISHABLE_KEY 를 씁니다.
+ */
+const PUBLIC_KEY = (
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  ""
+).trim();
+
 let browserAnonClient: SupabaseClient | null = null;
 let browserLeaderClient: SupabaseClient | null = null;
 
 export function isSupabaseConfigured(): boolean {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  const key = PUBLIC_KEY;
   if (!url || !key) return false;
   if (
     url.includes("your-project-id") ||
@@ -25,7 +35,7 @@ export function getSupabaseClient(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!.trim();
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!.trim();
+  const key = PUBLIC_KEY;
 
   if (typeof window === "undefined") {
     return createClient(url, key, {
@@ -57,7 +67,7 @@ export function getLeaderAuthSupabaseClient(): SupabaseClient | null {
 
   if (!browserLeaderClient) {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL!.trim();
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!.trim();
+    const key = PUBLIC_KEY;
     browserLeaderClient = createClient(url, key, {
       auth: {
         persistSession: true,

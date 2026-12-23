@@ -171,6 +171,11 @@ function normalizeSettings(
   };
 }
 
+/** 교회 설정에 저장한 교회 이름 (yoram_addon.sql 이 예전 버전이면 빈 글자) */
+function readChurchName(raw: Record<string, unknown> | null): string {
+  return typeof raw?.church_name === "string" ? raw.church_name.trim() : "";
+}
+
 function buildFallbackConfig(): YoramBootstrapData {
   return {
     churchName: process.env.NEXT_PUBLIC_CHURCH_NAME?.trim() || DEFAULT_CHURCH_NAME,
@@ -220,7 +225,9 @@ export async function fetchYoramConfig(): Promise<YoramBootstrapData | null> {
 
     return {
       churchName:
-        process.env.NEXT_PUBLIC_CHURCH_NAME?.trim() || DEFAULT_CHURCH_NAME,
+        process.env.NEXT_PUBLIC_CHURCH_NAME?.trim() ||
+        readChurchName(settingsRes.data) ||
+        DEFAULT_CHURCH_NAME,
       groupLabel,
       settings: normalizeSettings(
         settingsRes.data as Record<string, unknown> | null,

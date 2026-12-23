@@ -21,6 +21,7 @@ import {
   Card,
   useFontScale,
 } from "@/design-system";
+import { demo } from "@/lib/demo";
 import { useInstallPrompt } from "@/lib/use-install-prompt";
 import {
   MemberAuthSheet,
@@ -301,7 +302,11 @@ export function SettingsView({
         <div className="text-center pt-1 pb-2">
           <p className="text-sm text-sub">
             {churchName} 모바일 요람 ·{" "}
-            {isFallback ? "미리보기 모드 (DB 연결 대기)" : "실시간 연동 중"}
+            {demo
+              ? "체험용 (모두 지어낸 자료)"
+              : isFallback
+                ? "미리보기 모드 (DB 연결 대기)"
+                : "실시간 연동 중"}
           </p>
         </div>
       </div>

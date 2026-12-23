@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { demo } from "@/lib/demo";
 
 export interface YoutubeVideo {
   videoId: string;
@@ -130,6 +131,8 @@ async function resolveRssFeedUrl(rawUrl: string): Promise<string | null> {
 async function fetchRecentVideos(
   rawUrl: string
 ): Promise<YoutubeVideo[]> {
+  if (demo) return demo.videosFor(rawUrl);
+
   try {
     const feedUrl = await resolveRssFeedUrl(rawUrl);
     if (!feedUrl) return [];

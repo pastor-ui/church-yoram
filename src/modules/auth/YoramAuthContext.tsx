@@ -7,6 +7,7 @@ import React, {
   useEffect,
   useState,
 } from "react";
+import { demo } from "@/lib/demo";
 import type { YoramSessionMember } from "@/lib/types";
 import {
   clearStoredSession,
@@ -84,6 +85,9 @@ export function YoramAuthProvider({
         setSession(refreshed);
       }
     };
+
+    const demoSession = demo?.firstSession();
+    if (demoSession) writeStoredSession(demoSession);
 
     // 낙관적 복원 후 서버 세션 조용히 검증
     const stored = readStoredSession();

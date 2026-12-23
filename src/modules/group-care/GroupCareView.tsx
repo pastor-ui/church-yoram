@@ -21,6 +21,7 @@ import {
   Users,
 } from "lucide-react";
 import { AppShell, Badge, Button, Card } from "@/design-system";
+import { demo } from "@/lib/demo";
 import { getLeaderAuthSupabaseClient } from "@/lib/supabase";
 import { formatPhoneAuto, normalizePhoneDigits } from "@/lib/yoram-auth";
 import {
@@ -273,8 +274,7 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
     }
   }, [profile, selectedGroupId, selectedDate, loadGroupWorkspace]);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const signIn = async (input: { email: string; password: string }) => {
     const client = getLeaderAuthSupabaseClient();
     if (!client) {
       setLoginError("DB 연결이 설정되지 않았습니다.");
@@ -285,10 +285,7 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
     setUnauthorizedMsg("");
     setLoginBusy(true);
     try {
-      const { error } = await client.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
+      const { error } = await client.auth.signInWithPassword(input);
       if (error) {
         setLoginError(
           "이메일 또는 비밀번호가 올바르지 않습니다. 관리자 앱(church-admin) 계정을 입력해 주세요."
@@ -468,7 +465,33 @@ export function GroupCareView({ groupLabel = "목장" }: GroupCareViewProps) {
               </p>
             </div>
 
-            <form onSubmit={(e) => void handleLogin(e)} className="space-y-3">
+            {demo && (
+              <div className="rounded-[18px] bg-cream text-ink p-3.5 space-y-2.5">
+                <p className="text-sm font-semibold">
+                  체험용입니다. 로그인 없이 골라서 들어가 보세요.
+                </p>
+                <div className="space-y-2">
+                  {demo.leaderAccounts.map((account) => (
+                    <Button
+                      key={account.id}
+                      fullWidth
+                      disabled={loginBusy}
+                      onClick={() => void signIn(account)}
+                    >
+                      {account.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void signIn({ email: email.trim(), password });
+              }}
+              className="space-y-3"
+            >
               <div className="space-y-1">
                 <label
                   htmlFor="leader-email"

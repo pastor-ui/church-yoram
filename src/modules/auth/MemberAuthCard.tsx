@@ -7,6 +7,7 @@ import {
   Button,
   Card,
 } from "@/design-system";
+import { demo } from "@/lib/demo";
 import { formatPhoneAuto, normalizeBirth6 } from "@/lib/yoram-auth";
 import { useYoramAuth } from "./YoramAuthContext";
 
@@ -18,9 +19,9 @@ export function MemberAuthForm({
   onSuccess,
 }: MemberAuthFormProps) {
   const { login } = useYoramAuth();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [birth6, setBirth6] = useState("");
+  const [name, setName] = useState(demo?.signIn.name ?? "");
+  const [phone, setPhone] = useState(demo?.signIn.phone ?? "");
+  const [birth6, setBirth6] = useState(demo?.signIn.birth6 ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,6 +45,13 @@ export function MemberAuthForm({
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
+      {demo && (
+        <p className="rounded-xl bg-cream text-ink px-3.5 py-2.5 text-sm font-semibold">
+          체험용으로 지어낸 교인 정보를 채워 두었습니다. 아래 단추만 누르시면
+          됩니다.
+        </p>
+      )}
+
       <div className="space-y-1">
         <label
           htmlFor="yoram-auth-name"

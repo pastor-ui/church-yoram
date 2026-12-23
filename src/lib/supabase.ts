@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { demo } from "./demo";
 
 let browserAnonClient: SupabaseClient | null = null;
 let browserLeaderClient: SupabaseClient | null = null;
@@ -20,6 +21,7 @@ export function isSupabaseConfigured(): boolean {
  * Supabase 공개/교인 RPC 전용 anon 클라이언트 반환 (미설정 시 null 반환)
  */
 export function getSupabaseClient(): SupabaseClient | null {
+  if (demo) return demo.client;
   if (!isSupabaseConfigured()) return null;
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!.trim();
@@ -50,6 +52,7 @@ export function getSupabaseClient(): SupabaseClient | null {
  * - church-admin 계정(이메일 + 비밀번호)으로 로그인하고 세션을 안전하게 유지합니다.
  */
 export function getLeaderAuthSupabaseClient(): SupabaseClient | null {
+  if (demo) return demo.client;
   if (typeof window === "undefined" || !isSupabaseConfigured()) return null;
 
   if (!browserLeaderClient) {

@@ -13,6 +13,7 @@ church-yoram/
 ├─ public/
 │  ├─ manifest.json                 # PWA 홈 화면 설치 매니페스트
 │  ├─ pdfjs/                        # pdfjs-dist 로컬 정적 자산 (pdf.worker.min.mjs · cmaps · standard_fonts)
+│  ├─ demo/                         # 체험용 말씀카드 · 주보 그림
 │  └─ icons/                        # 범용 교회 앱 아이콘 (SVG / PNG 192·512)
 └─ src/
    ├─ app/                          # Next.js App Router (얇은 라우트 진입점 + 서버 API)
@@ -56,7 +57,12 @@ church-yoram/
    │  ├─ yoram-auth.ts              # 교인 간편 인증(yoram_verify_member / yoram_validate_session)
    │  ├─ install-prompt.ts          # 브라우저의 "홈 화면에 추가" 신호를 화면이 뜨기 전에 받아 보관 (use-install-prompt.ts 훅으로 사용)
    │  ├─ lunar.ts                   # 음력 생일이 이번 달 양력 며칠인지 계산
-   │  └─ verse-idb.ts               # 내 말씀카드와 홈 자리 · 색을 폰에만 보관 (IndexedDB)
+   │  ├─ verse-idb.ts               # 내 말씀카드와 홈 자리 · 색을 폰에만 보관 (IndexedDB)
+   │  └─ demo/                      # 체험 모드 (NEXT_PUBLIC_YORAM_DEMO=1 일 때만 앱에 들어감)
+   │     ├─ index.ts                # 켜졌을 때만 kit를 불러오는 demo (꺼지면 null)
+   │     ├─ kit.ts                  # 처음 연 휴대폰 준비 · 되돌리기
+   │     ├─ client.ts               # Supabase와 같은 모양으로 답하는 휴대폰 안의 자료 창구
+   │     └─ people.ts · faces.ts · content.ts  # 지어낸 교인 · 얼굴 그림 · 설정과 주보
    │
    └─ modules/                      # 기능·역할별 독립 모듈 (레고 블록 구조)
       ├─ auth/                      # 교인 간편 인증 컨텍스트 · 인증 카드/시트 · 내 정보 수정요청 시트
@@ -75,6 +81,7 @@ church-yoram/
       │  ├─ use-bible-progress.ts   # 읽은 장 기록 (홈과 성경체크가 함께 사용)
       │  ├─ TodayReadingCard.tsx    # 홈의 오늘 말씀 카드
       │  └─ BibleCheckView.tsx      # ReadingRoad(길) · ReadingCalendar(달력) · BookChecklist(책별) · CertificateSheet(인증서)
+      ├─ demo/                      # 체험용 요람 맨 위 띠와 안내 창 (DemoBar)
       ├─ prayer/                    # 실시간 기도요청 (담임목사님께만 / 목사님과 리더)
       └─ group-care/                # 리더·교역자 전용 출석체크 · 1줄 보고 · 소그룹 기도요청 확인
 ```

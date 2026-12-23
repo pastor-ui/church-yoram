@@ -1,3 +1,4 @@
+import { demo } from "./demo";
 import { getSupabaseClient, isSupabaseConfigured } from "./supabase";
 import {
   DEFAULT_YORAM_CARDS,
@@ -14,7 +15,7 @@ import {
   type YoramYoutubeChannel,
 } from "./types";
 
-const DEFAULT_CHURCH_NAME = "모바일 교회 요람";
+const DEFAULT_CHURCH_NAME = demo?.churchName ?? "모바일 교회 요람";
 const DEFAULT_GROUP_LABEL = "목장";
 
 function normalizeYoutubeChannels(raw: unknown): YoramYoutubeChannel[] {

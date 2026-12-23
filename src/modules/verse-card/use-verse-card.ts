@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { applyCardTheme } from "@/design-system";
+import { demo } from "@/lib/demo";
 import {
   deleteVerseCard,
   loadVerseCard,
@@ -68,8 +69,15 @@ export function useVerseCard() {
   useEffect(() => {
     if (latest) return;
     let active = true;
-    void loadVerseCard().then((record) => {
-      if (active) void show(record);
+    void loadVerseCard().then(async (record) => {
+      const demoImage = await demo?.firstVerseCard().catch(() => null);
+      const card = demoImage
+        ? await saveVerseCard({
+            imageBlob: demoImage,
+            source: "gallery",
+          }).catch(() => record)
+        : record;
+      if (active) void show(card);
     });
     return () => {
       active = false;

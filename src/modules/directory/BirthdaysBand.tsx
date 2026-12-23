@@ -150,7 +150,7 @@ export function BirthdaysBand({
                         size="xl"
                       />
                     </span>
-                    <CakeArt className="absolute -right-2 -bottom-1 w-10" />
+                    <CakeArt className="absolute -right-2 -bottom-1 w-11" />
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="inline-block rounded-full bg-danger text-white px-3 py-0.5 text-sm font-bold whitespace-nowrap">
@@ -165,7 +165,7 @@ export function BirthdaysBand({
               ))}
 
               {visibleRows.length > 0 && (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(5.6rem,1fr))] gap-2">
+                <div className="flex flex-wrap justify-center gap-2">
                   {visibleRows.map((row) => {
                     const isPast = row.birth_day < today;
                     const weekday =
@@ -181,7 +181,7 @@ export function BirthdaysBand({
                         key={row.id}
                         type="button"
                         onClick={() => handleChipClick(row)}
-                        className="min-w-0 rounded-[18px] bg-white px-1.5 pt-3 pb-2.5 flex flex-col items-center text-center active:scale-[0.97] transition-transform"
+                        className="w-[calc((100%-1rem)/3)] min-w-24 rounded-[18px] bg-white px-1.5 pt-4 pb-1.5 flex flex-col items-center text-center active:scale-[0.97] transition-transform"
                       >
                         <MemberInitialAvatar
                           name={row.name}
@@ -189,11 +189,11 @@ export function BirthdaysBand({
                           size="lg"
                         />
                         <span
-                          className={`relative -mt-3 rounded-full border-2 border-white px-2.5 text-base font-bold whitespace-nowrap ${isPast ? "bg-line text-deep" : "bg-danger text-white"}`}
+                          className={`relative -mt-2.5 rounded-full border-2 border-white px-2.5 text-base font-bold whitespace-nowrap ${isPast ? "bg-line text-deep" : "bg-danger text-white"}`}
                         >
                           {row.birth_day}일 {weekday}
                         </span>
-                        <span className="mt-0.5 max-w-full text-lg font-bold leading-snug truncate">
+                        <span className="mt-1.5 max-w-full text-lg font-bold leading-snug truncate">
                           {row.name}
                         </span>
                       </button>

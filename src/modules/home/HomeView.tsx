@@ -210,7 +210,7 @@ export function HomeView({ data }: HomeViewProps) {
               </span>
             </span>
             <LinkPending className="w-5 h-5">{null}</LinkPending>
-            <SheepArt className="w-[76px] shrink-0" />
+            <SheepArt className="w-23 shrink-0" />
           </Link>
         )}
 

@@ -44,7 +44,7 @@ export function VerseHeroCard({ title }: VerseHeroCardProps) {
     return (
       <section aria-label={title}>
         <Link href="/verse" className="block" aria-label="말씀카드 크게 보기">
-          <VerseCardWindow imageUrl={imageUrl} look={card?.look}>
+          <VerseCardWindow imageUrl={imageUrl} card={card?.look}>
             <Hills className="absolute inset-x-0 -bottom-px h-14" />
           </VerseCardWindow>
         </Link>

@@ -1,13 +1,17 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Camera,
   ChevronDown,
   ChevronUp,
   Download,
+  Hand,
   Image as ImageIcon,
   Loader2,
+  RotateCcw,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import {
   AppShell,
@@ -17,17 +21,22 @@ import {
   Hills,
   NewRoadScene,
   Toast,
+  useBackToClose,
 } from "@/design-system";
+import { findWallpaperPlace, HERO_RATIO } from "./card-look";
+import { moveView, type CardView, type PlacedCard } from "./card-view";
 import { useVerseCard } from "./use-verse-card";
 import { VerseCardWindow } from "./VerseCardWindow";
 import { VerseQrScannerModal } from "./VerseQrScannerModal";
 import {
-  composeWallpaperPng,
+  composeWallpaper,
+  getScreenSize,
   triggerBlobDownload,
 } from "./wallpaper-composer";
 
-/** 한 번 누를 때 옮기는 거리 (카드 높이 대비) */
-const MOVE_STEP = 0.05;
+/** 단추를 한 번 누를 때 옮기는 거리(창 너비 대비)와 키우는 배율 */
+const MOVE_STEP = 0.12;
+const ZOOM_STEP = 1.15;
 
 export function VerseCardView() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -38,22 +47,20 @@ export function VerseCardView() {
     show,
     saveFromGallery,
     remove,
-    moveTop,
+    adjust,
+    resetPlace,
   } = useVerseCard();
   const [qrOpen, setQrOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [placing, setPlacing] = useState(false);
   const [wallpaperLoading, setWallpaperLoading] = useState(false);
-  const [wallpaperPreviewUrl, setWallpaperPreviewUrl] = useState<string | null>(
-    null
-  );
-  const [wallpaperBlob, setWallpaperBlob] = useState<Blob | null>(null);
+  const [wallpaper, setWallpaper] = useState<{
+    card: PlacedCard;
+    screen: { width: number; height: number };
+  } | null>(null);
   const [feedback, setFeedback] = useState("");
 
-  useEffect(() => {
-    return () => {
-      if (wallpaperPreviewUrl) URL.revokeObjectURL(wallpaperPreviewUrl);
-    };
-  }, [wallpaperPreviewUrl]);
+  useBackToClose(placing, () => setPlacing(false));
 
   const showFeedback = (msg: string) => {
     setFeedback(msg);
@@ -82,21 +89,44 @@ export function VerseCardView() {
     if (!stored) return;
     setWallpaperLoading(true);
     try {
-      const png = await composeWallpaperPng(stored.imageBlob);
-      setWallpaperBlob(png);
-      setWallpaperPreviewUrl(URL.createObjectURL(png));
+      const screen = getScreenSize();
+      const card = await findWallpaperPlace(
+        stored.imageBlob,
+        screen.height / screen.width
+      );
+      setWallpaper({ card, screen });
     } catch {
-      showFeedback("배경화면 이미지 합성에 실패했습니다.");
+      showFeedback("배경화면을 만들지 못했습니다.");
     } finally {
       setWallpaperLoading(false);
     }
   };
 
-  const handleDownloadWallpaper = () => {
-    if (!wallpaperBlob) return;
-    triggerBlobDownload(wallpaperBlob, "올해의_말씀_배경화면.png");
-    showFeedback("배경화면 사진을 저장했습니다.");
+  const handleSaveWallpaper = async () => {
+    if (!stored || !wallpaper) return;
+    setWallpaperLoading(true);
+    try {
+      triggerBlobDownload(
+        await composeWallpaper(
+          stored.imageBlob,
+          wallpaper.card,
+          wallpaper.screen
+        ),
+        "올해의_말씀_배경화면.jpg"
+      );
+      showFeedback("배경화면 사진을 저장했습니다.");
+    } catch {
+      showFeedback("사진을 저장하지 못했습니다. 다시 눌러 주세요.");
+    } finally {
+      setWallpaperLoading(false);
+    }
   };
+
+  const moveWallpaper = (move: (view: CardView) => CardView) =>
+    setWallpaper(
+      (prev) =>
+        prev && { ...prev, card: { ...prev.card, ...move(prev.card) } }
+    );
 
   const handleDelete = async () => {
     try {
@@ -108,9 +138,17 @@ export function VerseCardView() {
     }
   };
 
-  const handleMove = (delta: number) => {
-    void moveTop(delta).catch(() =>
-      showFeedback("자리를 저장하지 못했습니다. 다시 눌러 주세요.")
+  /** 단추로 맞추기: 창 가운데를 기준으로 옮기거나 키웁니다 */
+  const nudge = (down: number, scale = 1) => {
+    const ratio = stored?.look?.ratio;
+    if (!ratio) return;
+    const from = { x: 0.5, y: HERO_RATIO / 2 };
+    adjust((view) =>
+      moveView(view, ratio, HERO_RATIO, {
+        from,
+        to: { x: from.x, y: from.y - down },
+        scale,
+      })
     );
   };
 
@@ -143,28 +181,65 @@ export function VerseCardView() {
                 <div className="px-[18px] pt-4 pb-3">
                   <h2 className="text-lg font-bold">홈에 보이는 자리</h2>
                   <p className="text-sm text-sub">
-                    말씀이 잘려 보이면 아래 단추로 맞춰 주세요.
+                    {placing
+                      ? "손가락으로 움직이고, 두 손가락으로 키우거나 줄이세요."
+                      : "말씀이 잘 보이도록 손으로 맞출 수 있습니다."}
                   </p>
                 </div>
-                <VerseCardWindow imageUrl={imageUrl} look={stored.look}>
-                  <Hills className="absolute inset-x-0 -bottom-px h-14" />
+                <VerseCardWindow
+                  imageUrl={imageUrl}
+                  card={stored.look}
+                  onMove={placing ? adjust : undefined}
+                >
+                  <Hills className="absolute inset-x-0 -bottom-px h-14 pointer-events-none" />
+                  {placing && (
+                    <div className="absolute inset-0 border-4 border-sun pointer-events-none" />
+                  )}
                 </VerseCardWindow>
-                <div className="p-3.5 grid grid-cols-2 gap-2">
-                  <Button
-                    variant="secondary"
-                    onClick={() => handleMove(-MOVE_STEP)}
-                  >
-                    <ChevronUp className="w-5 h-5" />
-                    위쪽 보기
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() => handleMove(MOVE_STEP)}
-                  >
-                    <ChevronDown className="w-5 h-5" />
-                    아래쪽 보기
-                  </Button>
-                </div>
+                {placing ? (
+                  <div className="p-3.5 grid grid-cols-2 gap-2">
+                    <Button variant="secondary" onClick={() => nudge(-MOVE_STEP)}>
+                      <ChevronUp className="w-5 h-5" />
+                      위쪽 보기
+                    </Button>
+                    <Button variant="secondary" onClick={() => nudge(MOVE_STEP)}>
+                      <ChevronDown className="w-5 h-5" />
+                      아래쪽 보기
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => nudge(0, 1 / ZOOM_STEP)}
+                    >
+                      <ZoomOut className="w-5 h-5" />
+                      작게
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => nudge(0, ZOOM_STEP)}
+                    >
+                      <ZoomIn className="w-5 h-5" />
+                      크게
+                    </Button>
+                    <Button variant="outline" onClick={() => void resetPlace()}>
+                      <RotateCcw className="w-5 h-5" />
+                      처음대로
+                    </Button>
+                    <Button onClick={() => setPlacing(false)}>
+                      다 맞췄어요
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="p-3.5">
+                    <Button
+                      variant="secondary"
+                      fullWidth
+                      onClick={() => setPlacing(true)}
+                    >
+                      <Hand className="w-5 h-5" />
+                      손으로 맞추기
+                    </Button>
+                  </div>
+                )}
               </Card>
             )}
 
@@ -172,8 +247,7 @@ export function VerseCardView() {
               <div>
                 <h2 className="text-lg font-bold">휴대폰 배경화면으로 쓰기</h2>
                 <p className="text-sm text-sub">
-                  시계가 말씀을 가리지 않도록 위쪽을 비운 사진을 만들어
-                  드립니다.
+                  말씀카드를 이 휴대폰 화면에 꽉 차게 맞춰 저장합니다.
                 </p>
               </div>
               <Button
@@ -262,47 +336,35 @@ export function VerseCardView() {
       />
 
       <BottomSheet
-        open={Boolean(wallpaperPreviewUrl)}
-        onClose={() => {
-          setWallpaperPreviewUrl(null);
-          setWallpaperBlob(null);
-        }}
+        open={wallpaper !== null}
+        onClose={() => setWallpaper(null)}
         title="배경화면 미리보기"
-        subtitle="위쪽은 시계가 놓이는 자리입니다."
+        subtitle="손가락으로 움직이거나 키울 수 있습니다."
         footer={
           <Button
-            variant="primary"
-            size="primary"
             fullWidth
-            onClick={handleDownloadWallpaper}
+            disabled={wallpaperLoading}
+            onClick={() => void handleSaveWallpaper()}
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-5 h-5" />
             사진 저장하기
           </Button>
         }
       >
-        {wallpaperPreviewUrl && (
-          <div className="flex flex-col items-center gap-3">
-            <div className="relative w-52 aspect-[9/19.5] rounded-[28px] overflow-hidden border-4 border-primary bg-ground">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={wallpaperPreviewUrl}
-                alt="스마트폰 배경화면 미리보기"
-                className="w-full h-full object-cover"
-              />
-              <div className="pointer-events-none absolute top-5 inset-x-0 text-center">
-                <p className="text-xs font-semibold text-sub">
-                  시계 영역
-                </p>
-                <p className="text-xl font-bold text-deep tabular-nums leading-tight">
-                  11:00
-                </p>
-              </div>
-            </div>
-            <p className="text-sm text-sub text-center leading-relaxed">
-              아이폰에서는 저장한 뒤 &lsquo;사진에 저장&rsquo;을 누르거나
-              이미지를 길게 눌러 저장할 수 있습니다.
-            </p>
+        {wallpaper && (
+          <div
+            className="mx-auto"
+            style={{
+              width: `calc(min(54dvh, 88dvh - 16rem) * ${wallpaper.screen.width / wallpaper.screen.height})`,
+            }}
+          >
+            <VerseCardWindow
+              imageUrl={imageUrl}
+              card={wallpaper.card}
+              frameRatio={wallpaper.screen.height / wallpaper.screen.width}
+              onMove={moveWallpaper}
+              className="rounded-[24px] ring-4 ring-deep"
+            />
           </div>
         )}
       </BottomSheet>

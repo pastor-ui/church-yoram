@@ -5,6 +5,7 @@
  */
 
 import type { VerseCardLook } from "@/lib/verse-idb";
+import { clamp, clampView, type PlacedCard } from "./card-view";
 
 /** 홈에 보이는 창의 세로/가로 비율과, 아래쪽 물결에 가려지는 만큼 */
 export const HERO_RATIO = 384 / 390;
@@ -38,14 +39,12 @@ interface TextLine {
 }
 
 interface TextBlock {
+  x0: number;
+  x1: number;
   y0: number;
   y1: number;
   lineCount: number;
   score: number;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 function boxBlur(
@@ -226,7 +225,10 @@ function groupLines(lines: TextLine[], gain: number): TextBlock[] {
         return gap > step * 1.1 && gap < step * 2.1 && belongs(l, 0.4);
       });
 
+      const all = [...group, first, last, ...(reference ? [reference] : [])];
       blocks.push({
+        x0: Math.min(...all.map((l) => l.x0)),
+        x1: Math.max(...all.map((l) => l.x1)),
         y0: Math.min(first.y0, group[0].y0),
         y1: Math.max(last.y1, reference?.y1 ?? 0),
         lineCount: n,
@@ -238,7 +240,7 @@ function groupLines(lines: TextLine[], gain: number): TextBlock[] {
   return blocks;
 }
 
-/** 말씀 글줄 묶음의 위·아래 (작업 크기 기준 px). 찾지 못하면 null */
+/** 말씀 글줄 묶음의 자리 (작업 크기 기준 px). 찾지 못하면 null */
 export function findVerseBlock(image: ImageData): TextBlock | null {
   const { data, width: w, height: h } = image;
   const gray = new Float32Array(w * h);
@@ -339,12 +341,12 @@ export function findCardColor(image: ImageData): {
   };
 }
 
-/** 홈 창 맨 위가 될 자리. 말씀이 창 가운데에 오게 하고, 카드 밖으로 나가지 않게 합니다. */
-export function clampHeroTop(top: number, cardRatio: number): number {
-  return clamp(top, 0, Math.max(0, 1 - HERO_RATIO / cardRatio));
-}
+/** 배경화면에서 말씀 둘레에 남겨 두는 여백 (카드 너비 대비) */
+const WALLPAPER_MARGIN = 0.05;
 
-export async function analyzeVerseCard(blob: Blob): Promise<VerseCardLook> {
+async function readCard(
+  blob: Blob
+): Promise<{ image: ImageData; ratio: number }> {
   const url = URL.createObjectURL(blob);
   try {
     const img = new Image();
@@ -359,23 +361,57 @@ export async function analyzeVerseCard(blob: Blob): Promise<VerseCardLook> {
     if (!ctx) throw new Error("canvas unavailable");
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, 0, 0, WORK_WIDTH, Math.round(WORK_WIDTH * ratio));
-    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-
-    const block = findVerseBlock(image);
-    const visible = HERO_RATIO - HERO_HIDDEN;
-    let top = (ratio - visible) / 2;
-    if (block) {
-      const y0 = block.y0 / WORK_WIDTH;
-      const y1 = block.y1 / WORK_WIDTH;
-      top = Math.min((y0 + y1 - visible) / 2, y0 - 0.05);
-    }
-
     return {
-      top: clampHeroTop(top / ratio, ratio),
+      image: ctx.getImageData(0, 0, canvas.width, canvas.height),
       ratio,
-      ...findCardColor(image),
     };
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** 홈에서 말씀이 창 가운데에 오는 자리와, 화면 전체에 쓸 색을 찾습니다. */
+export async function analyzeVerseCard(blob: Blob): Promise<VerseCardLook> {
+  const { image, ratio } = await readCard(blob);
+  const block = findVerseBlock(image);
+  const visible = HERO_RATIO - HERO_HIDDEN;
+  let top = (ratio - visible) / 2;
+  if (block) {
+    const y0 = block.y0 / WORK_WIDTH;
+    const y1 = block.y1 / WORK_WIDTH;
+    top = Math.min((y0 + y1 - visible) / 2, y0 - 0.05);
+  }
+  return {
+    ...clampView({ left: 0, top: top / ratio, zoom: 1 }, ratio, HERO_RATIO),
+    ratio,
+    ...findCardColor(image),
+  };
+}
+
+/**
+ * 휴대폰 화면을 빈틈없이 채우는 자리.
+ * 화면과 비율이 달라 가장자리가 잘리더라도 말씀은 잘리지 않게 옮기고, 그래도 모자라면 줄입니다.
+ */
+export async function findWallpaperPlace(
+  blob: Blob,
+  frameRatio: number
+): Promise<PlacedCard> {
+  const { image, ratio } = await readCard(blob);
+  const block = findVerseBlock(image);
+
+  let zoom = Math.max(1, frameRatio / ratio);
+  let left = (1 - 1 / zoom) / 2;
+  let top = (1 - frameRatio / (zoom * ratio)) / 2;
+  if (block) {
+    const x0 = block.x0 / WORK_WIDTH - WALLPAPER_MARGIN;
+    const x1 = block.x1 / WORK_WIDTH + WALLPAPER_MARGIN;
+    const y0 = block.y0 / WORK_WIDTH - WALLPAPER_MARGIN;
+    const y1 = block.y1 / WORK_WIDTH + WALLPAPER_MARGIN;
+    zoom = Math.min(zoom, 1 / (x1 - x0), frameRatio / (y1 - y0));
+    const width = 1 / zoom;
+    const height = frameRatio / zoom;
+    left = clamp((1 - width) / 2, x1 - width, x0);
+    top = clamp((ratio - height) / 2, y1 - height, y0) / ratio;
+  }
+  return { ...clampView({ left, top, zoom }, ratio, frameRatio), ratio };
 }

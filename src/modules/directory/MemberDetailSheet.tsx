@@ -42,8 +42,8 @@ const AVATAR_COLORS = [
 
 const AVATAR_SIZES = {
   md: "w-14 h-14 rounded-full text-xl",
-  lg: "w-16 h-16 rounded-full text-2xl",
-  xl: "w-20 h-20 rounded-full text-3xl",
+  lg: "w-21 h-21 rounded-full text-3xl",
+  xl: "w-24 h-24 rounded-full text-4xl",
   /** 사진첩: 칸의 위쪽을 가득 채웁니다 */
   album: "w-full aspect-[9/10] text-3xl",
   portrait: "w-full aspect-[3/4] rounded-2xl text-3xl",
@@ -73,7 +73,8 @@ export function MemberInitialAvatar({
           alt=""
           loading="lazy"
           decoding="async"
-          className="w-full h-full object-cover"
+          // 세로 사진은 얼굴이 위쪽에 있어, 조금 위를 기준으로 잘라야 얼굴이 가운데 옵니다
+          className="w-full h-full object-cover object-[50%_20%]"
         />
       ) : (
         <span aria-hidden="true">{name.trim().slice(0, 1) || "성"}</span>

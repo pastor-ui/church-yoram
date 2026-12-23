@@ -59,7 +59,7 @@ church-yoram/
    └─ modules/                      # 기능·역할별 독립 모듈 (레고 블록 구조)
       ├─ auth/                      # 교인 간편 인증 컨텍스트 · 인증 카드/시트 · 내 정보 수정요청 시트
       ├─ home/                      # 홈 순서와 배치(HomeView) + 공지(NoticeBanner)
-      ├─ verse-card/                # 홈 맨 위 말씀카드 · /verse · QR 스캐너 · 배경화면 합성
+      ├─ verse-card/                # 홈 맨 위 말씀카드 · /verse · 손으로 자리 맞추기(card-view) · QR 스캐너 · 배경화면
       │  ├─ card-look.ts            # 카드 사진에서 말씀 자리와 색 찾기 (폰 안에서만 계산)
       │  └─ use-verse-card.ts       # 카드 불러오기 · 담기 · 지우기 · 홈 자리 옮기기
       ├─ media/                     # 유튜브 띠(YoutubeBand) & 요람 안에서 보는 창(VideoSheet) · 화면 가득 보기(VideoPlayer)

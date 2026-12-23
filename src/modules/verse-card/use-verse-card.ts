@@ -9,7 +9,8 @@ import {
   saveVerseCardLook,
   type StoredVerseCard,
 } from "@/lib/verse-idb";
-import { analyzeVerseCard, clampHeroTop } from "./card-look";
+import { analyzeVerseCard } from "./card-look";
+import type { CardView } from "./card-view";
 
 interface CardState {
   card: StoredVerseCard | null;
@@ -32,12 +33,24 @@ function remember(card: StoredVerseCard | null): CardState {
   return latest;
 }
 
+// 손가락이 움직이는 동안에는 저장하지 않고, 멈춘 뒤 한 번만 저장합니다
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+function saveLookSoon() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const card = latest?.card;
+    if (card?.look) void saveVerseCardLook(card, card.look).catch(() => {});
+  }, 400);
+}
+
 /** 폰에 보관한 말씀카드와, 그 카드에 맞춘 홈 자리·화면 색을 함께 다룹니다. */
 export function useVerseCard() {
   const [state, setState] = useState<CardState | null>(latest);
   const card = state?.card ?? null;
 
   const show = useCallback(async (record: StoredVerseCard | null) => {
+    clearTimeout(saveTimer);
     let next = record;
     if (record && !record.look) {
       try {
@@ -75,16 +88,21 @@ export function useVerseCard() {
     await show(null);
   }, [show]);
 
-  /** 홈에 보이는 자리를 카드의 위쪽(-) 또는 아래쪽(+)으로 옮깁니다. */
-  const moveTop = useCallback(
-    async (delta: number) => {
-      if (!card?.look) return;
-      const { look } = card;
-      const top = clampHeroTop(look.top + delta, look.ratio);
-      setState(remember(await saveVerseCardLook(card, { ...look, top })));
-    },
-    [card]
-  );
+  /** 홈에 보이는 자리를 옮기거나, 카드를 키우고 줄입니다. */
+  const adjust = useCallback((move: (view: CardView) => CardView) => {
+    const current = latest?.card;
+    if (!current?.look) return;
+    const { left = 0, top, zoom = 1 } = current.look;
+    const look = { ...current.look, ...move({ left, top, zoom }) };
+    setState(remember({ ...current, look }));
+    saveLookSoon();
+  }, []);
+
+  /** 손으로 맞춘 자리를 지우고, 말씀이 적힌 자리를 다시 찾습니다. */
+  const resetPlace = useCallback(async () => {
+    const current = latest?.card;
+    if (current) await show({ ...current, look: undefined });
+  }, [show]);
 
   return {
     card,
@@ -93,6 +111,7 @@ export function useVerseCard() {
     show,
     saveFromGallery,
     remove,
-    moveTop,
+    adjust,
+    resetPlace,
   };
 }

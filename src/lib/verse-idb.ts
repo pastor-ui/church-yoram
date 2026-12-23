@@ -12,6 +12,10 @@ const CURRENT_KEY = "current";
 export interface VerseCardLook {
   /** 홈 창의 맨 위가 카드의 어디인지 (카드 높이 대비 0~1) */
   top: number;
+  /** 홈 창의 왼쪽이 카드의 어디인지 (카드 너비 대비). 손으로 맞춘 카드에만 있습니다 */
+  left?: number;
+  /** 카드를 키우거나 줄인 배율. 손으로 맞춘 카드에만 있습니다 */
+  zoom?: number;
   /** 카드의 세로/가로 비율 */
   ratio: number;
   hue: number;

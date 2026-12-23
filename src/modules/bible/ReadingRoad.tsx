@@ -184,7 +184,7 @@ export function ReadingRoad({
             </text>
           </g>
         ))}
-        <g transform={`translate(${sheep.x - 25} ${sheep.y - 39}) scale(.5)`}>
+        <g transform={`translate(${sheep.x - 26} ${sheep.y - 46}) scale(.6)`}>
           <SheepShape />
         </g>
       </svg>

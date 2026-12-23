@@ -197,22 +197,53 @@ export function CakeArt({ className }: ArtProps) {
 }
 
 /** 양 한 마리. 다른 그림(<svg>) 안에 넣을 수 있도록 도형만 돌려줍니다. */
-export function SheepShape({ face = "var(--color-ink)" }: { face?: string }) {
+export function SheepShape() {
   return (
-    <g>
-      <path d="M24 60H30V80H24ZM56 60H62V80H56Z" fill="var(--color-ink)" />
-      <g fill="#fff">
-        <circle cx="20" cy="46" r="17" />
-        <circle cx="40" cy="36" r="20" />
-        <circle cx="62" cy="42" r="18" />
-        <circle cx="42" cy="54" r="18" />
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <path
+        d="M22 62V77M33 65V78M49 65V78M59 61V77"
+        stroke="#8a6248"
+        strokeWidth="6"
+      />
+      {/* 몸통 털과 곱슬 */}
+      <path
+        d="M66.5 48.7A5.9 5.9 0 0 1 59.4 57.9A7.2 7.2 0 0 1 46.1 63A7.8 7.8 0 0 1 30.9 62.4A7 7 0 0 1 18.6 56.3A5.7 5.7 0 0 1 13.1 46.6A5.4 5.4 0 0 1 16.1 36.4A6.6 6.6 0 0 1 26.7 28.9A7.7 7.7 0 0 1 41.5 26.5A7.5 7.5 0 0 1 55.9 30A6.3 6.3 0 0 1 65.2 38.3A5.3 5.3 0 0 1 66.5 48.7Z"
+        fill="#fff"
+      />
+      <path
+        d="M22 40a5.5 5.5 0 0 1 10 2M36 52a5.5 5.5 0 0 1 10 2M40 34a5.5 5.5 0 0 1 10 2M20 55a5 5 0 0 1 9 1.5"
+        fill="none"
+        stroke="#d9d2c4"
+        strokeWidth="2.4"
+      />
+      {/* 귀, 얼굴, 머리털 */}
+      <path
+        d="M65 30C56 27 52 32 53 36 58 40 64 38 67 35ZM87 30C96 27 100 32 99 36 94 40 88 38 85 35Z"
+        fill="#e3b08c"
+      />
+      <path
+        d="M76 21C86 21 88 29 87 38 86 48 82 54 76 54S66 48 65 38C64 29 66 21 76 21Z"
+        fill="#f7d3b5"
+      />
+      <path
+        d="M86 23A3 3 0 0 1 81.4 26.7A4.4 4.4 0 0 1 72.8 27.2A3.5 3.5 0 0 1 66.6 24.2A2.2 2.2 0 0 1 67.5 19.9A3.9 3.9 0 0 1 74.8 17.5A4.3 4.3 0 0 1 83 18.9A2.6 2.6 0 0 1 86 23Z"
+        fill="#fff"
+      />
+      {/* 눈, 볼, 코와 입 */}
+      <g fill="var(--color-ink)">
+        <circle cx="71" cy="36" r="2.3" />
+        <circle cx="81" cy="36" r="2.3" />
       </g>
-      <ellipse cx="84" cy="40" rx="12" ry="15" fill={face} />
-      <circle
-        cx="87"
-        cy="37"
-        r="2.4"
-        fill={face === "var(--color-ink)" ? "#fff" : "var(--color-ink)"}
+      <g fill="#f2a58e">
+        <circle cx="68.5" cy="42" r="2.6" />
+        <circle cx="83.5" cy="42" r="2.6" />
+      </g>
+      <path d="M73.5 43.5H78.5L76 46.3Z" fill="#b06a4e" />
+      <path
+        d="M76 46V48.5Q74.5 50.5 72.8 48.5M76 48.5Q77.5 50.5 79.2 48.5"
+        fill="none"
+        stroke="#b06a4e"
+        strokeWidth="1.3"
       />
     </g>
   );
@@ -220,8 +251,8 @@ export function SheepShape({ face = "var(--color-ink)" }: { face?: string }) {
 
 export function SheepArt({ className }: ArtProps) {
   return (
-    <Art viewBox="0 0 100 84" className={className}>
-      <SheepShape face="var(--color-sun)" />
+    <Art viewBox="8 12 94 70" className={className}>
+      <SheepShape />
     </Art>
   );
 }

@@ -27,6 +27,39 @@ interface DirectorySection {
   rows: YoramDirectoryRow[];
 }
 
+/** 직분별로 볼 때의 순서. "부목사"처럼 앞에 말이 붙은 직분은 같은 자리에 둡니다. */
+const POSITION_ORDER = [
+  "목사",
+  "사모",
+  "강도사",
+  "전도사",
+  "장로",
+  "안수집사",
+  "시무집사",
+  "권사",
+  "서리집사",
+  "집사",
+  "성도",
+  "청년",
+  "학생",
+  "어린이",
+];
+
+/** 묶음의 차례: 직분은 정해진 순서, 나머지는 가나다순, "소속 없음" 같은 묶음은 맨 아래 */
+function compareTitles(
+  a: string,
+  b: string,
+  category: FilterCategory
+): number {
+  const rank = (title: string) => {
+    if (title.endsWith("없음")) return POSITION_ORDER.length + 1;
+    if (category !== "position") return 0;
+    const index = POSITION_ORDER.findIndex((name) => title.endsWith(name));
+    return index === -1 ? POSITION_ORDER.length : index;
+  };
+  return rank(a) - rank(b) || a.localeCompare(b, "ko");
+}
+
 /** 나누어 보는 기준에 따른 묶음 이름. 사역팀은 여러 곳에 속할 수 있습니다. */
 function sectionTitles(
   row: YoramDirectoryRow,
@@ -106,7 +139,9 @@ export function DirectoryView({ groupLabel = "목장" }: DirectoryViewProps) {
 
     return {
       group: Array.from(groups).sort((a, b) => a.localeCompare(b, "ko")),
-      position: Array.from(positions).sort((a, b) => a.localeCompare(b, "ko")),
+      position: Array.from(positions).sort((a, b) =>
+        compareTitles(a, b, "position")
+      ),
       team: Array.from(teams).sort((a, b) => a.localeCompare(b, "ko")),
     };
   }, [rows]);
@@ -145,12 +180,7 @@ export function DirectoryView({ groupLabel = "목장" }: DirectoryViewProps) {
     return Array.from(byTitle, ([title, list]): DirectorySection => ({
       title,
       rows: list,
-    })).sort((x, y) => {
-      // "소속 없음" 같은 묶음은 맨 아래로
-      const noneX = x.title.endsWith("없음") ? 1 : 0;
-      const noneY = y.title.endsWith("없음") ? 1 : 0;
-      return noneX - noneY || x.title.localeCompare(y.title, "ko");
-    });
+    })).sort((x, y) => compareTitles(x.title, y.title, filterCategory));
   }, [filteredRows, filterCategory, filterValue]);
 
   const handleCategoryChange = (cat: FilterCategory) => {

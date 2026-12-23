@@ -15,7 +15,8 @@ church-yoram/
 ├─ public/
 │  ├─ manifest.json                 # PWA 홈 화면 설치 매니페스트
 │  ├─ pdfjs/                        # pdfjs-dist 로컬 정적 자산 (pdf.worker.min.mjs · cmaps · standard_fonts)
-│  ├─ demo/                         # 체험용 말씀카드 · 주보 그림
+│  ├─ cards/                        # 준비된 말씀카드 8장 (small/은 고르는 화면용)
+│  ├─ demo/                         # 체험용 주보 그림
 │  └─ icons/                        # 범용 교회 앱 아이콘 (SVG / PNG 192·512)
 └─ src/
    ├─ app/                          # Next.js App Router (얇은 라우트 진입점 + 서버 API)
@@ -70,6 +71,7 @@ church-yoram/
       ├─ auth/                      # 교인 간편 인증 컨텍스트 · 인증 카드/시트 · 내 정보 수정요청 시트
       ├─ home/                      # 홈 순서와 배치(HomeView) + 공지(NoticeBanner)
       ├─ verse-card/                # 홈 맨 위 말씀카드 · /verse · 손으로 자리 맞추기(card-view) · QR 스캐너 · 배경화면
+      │  ├─ sample-cards.ts         # 준비된 말씀카드 목록 (저작권 규칙은 파일 맨 위)
       │  ├─ card-look.ts            # 카드 사진에서 말씀 자리와 색 찾기 (폰 안에서만 계산)
       │  ├─ card-corners.ts         # 찍은 사진에서 종이 카드의 네 모서리 찾기
       │  ├─ card-tone.ts            # 찍은 사진의 그늘 · 불빛 색 걷어 내기와 밝기

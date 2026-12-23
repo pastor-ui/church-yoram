@@ -1,4 +1,4 @@
-/** 체험용 요람 설정 · 메뉴 · 주보 · 영상 · 말씀카드 */
+/** 체험용 요람 설정 · 메뉴 · 주보 · 영상 */
 
 import type { YoutubeVideo } from "@/app/api/youtube/feed/route";
 import {
@@ -115,9 +115,3 @@ export function demoBulletins(): YoramBulletin[] {
     };
   });
 }
-
-export const DEMO_VERSE_CARDS = [
-  { url: "/demo/card-green.jpg", label: "시편 23:1" },
-  { url: "/demo/card-blue.jpg", label: "시편 121:2" },
-  { url: "/demo/card-rose.jpg", label: "빌립보서 4:13" },
-];

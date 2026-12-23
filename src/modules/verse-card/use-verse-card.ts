@@ -75,7 +75,7 @@ export function useVerseCard() {
       const card = demoImage
         ? await saveVerseCard({
             imageBlob: demoImage,
-            source: "gallery",
+            source: "sample",
           }).catch(() => record)
         : record;
       if (active) void show(card);

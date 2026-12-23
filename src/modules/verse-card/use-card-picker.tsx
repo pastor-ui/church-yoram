@@ -20,6 +20,8 @@ import {
   toJpeg,
   UNTOUCHED,
 } from "./card-photo";
+import { loadSampleCard, type SampleCard } from "./sample-cards";
+import { SampleCardSheet } from "./SampleCardSheet";
 import { VerseQrScannerModal } from "./VerseQrScannerModal";
 
 export interface CardPickerOptions {
@@ -38,7 +40,7 @@ const SAVE_FAILED = "담지 못했습니다. 크롬이나 사파리로 열어 �
 const READ_FAILED = "사진을 열지 못했습니다. 다른 사진으로 해 주세요.";
 
 /**
- * 말씀카드를 담는 세 가지 길: QR 찍기 · 종이 카드 찍기 · 사진에서 고르기.
+ * 말씀카드를 담는 네 가지 길: QR 찍기 · 종이 카드 찍기 · 사진에서 고르기 · 준비된 카드 고르기.
  * 홈과 말씀카드 화면이 함께 쓰며, sheets를 화면에 한 번 그려 두면 됩니다.
  */
 export function useCardPicker({
@@ -50,6 +52,7 @@ export function useCardPicker({
   const cameraRef = useRef<HTMLInputElement | null>(null);
   const galleryRef = useRef<HTMLInputElement | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
+  const [samplesOpen, setSamplesOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [draft, setDraft] = useState<CardDraft | null>(null);
 
@@ -138,6 +141,17 @@ export function useCardPicker({
     onDone?.();
   };
 
+  const handleSample = async (card: SampleCard): Promise<boolean> => {
+    try {
+      await save({ imageBlob: await loadSampleCard(card), source: "sample" });
+    } catch {
+      return false;
+    }
+    setSamplesOpen(false);
+    onDone?.();
+    return true;
+  };
+
   const sheets = (
     <>
       <input
@@ -165,6 +179,12 @@ export function useCardPicker({
         onPickGallery={pickPhoto}
         onTakePhoto={takePhoto}
       />
+      {samplesOpen && (
+        <SampleCardSheet
+          onClose={() => setSamplesOpen(false)}
+          onPick={handleSample}
+        />
+      )}
       {draft && (
         <CardPhotoEditor
           key={draft.id}
@@ -193,6 +213,7 @@ export function useCardPicker({
     openQr: () => setQrOpen(true),
     takePhoto,
     pickPhoto,
+    openSamples: () => setSamplesOpen(true),
     editPhoto,
   };
 }

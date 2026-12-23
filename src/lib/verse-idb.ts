@@ -37,7 +37,7 @@ interface CardPoint {
   y: number;
 }
 
-export type VerseCardSource = "qr" | "gallery" | "camera";
+export type VerseCardSource = "qr" | "gallery" | "camera" | "sample";
 
 export interface StoredVerseCard {
   id: string;

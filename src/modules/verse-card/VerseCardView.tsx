@@ -8,6 +8,7 @@ import {
   Download,
   Hand,
   Image as ImageIcon,
+  LayoutGrid,
   Loader2,
   QrCode,
   RotateCcw,
@@ -154,7 +155,7 @@ export function VerseCardView() {
               alt="내 말씀카드"
               className="block mx-auto max-h-[76dvh] max-w-full rounded-[18px]"
             />
-            {stored.source !== "qr" && (
+            {stored.source !== "qr" && stored.source !== "sample" && (
               <Button
                 variant="outline"
                 fullWidth
@@ -283,6 +284,14 @@ export function VerseCardView() {
                   사진에서 고르기
                 </Button>
                 <Button
+                  variant="secondary"
+                  fullWidth
+                  onClick={picker.openSamples}
+                >
+                  <LayoutGrid className="w-5 h-5" />
+                  준비된 카드 고르기
+                </Button>
+                <Button
                   variant="danger"
                   fullWidth
                   onClick={() => setDeleteConfirmOpen(true)}
@@ -302,8 +311,9 @@ export function VerseCardView() {
                 </h2>
                 <p className="mt-1 text-base text-sub">
                   받은 말씀카드의 QR을 찍어 주세요. QR이 없는 카드는 앞면을
-                  사진으로 찍거나, 휴대폰에 있는 사진을 고르면 됩니다. 카드는 이
-                  휴대폰에만 보관됩니다.
+                  사진으로 찍거나, 휴대폰에 있는 사진을 고르면 됩니다. 받은 카드가
+                  없으면 준비된 카드에서 고르세요. 카드는 이 휴대폰에만
+                  보관됩니다.
                 </p>
               </div>
               <div className="space-y-2">
@@ -326,6 +336,14 @@ export function VerseCardView() {
                 >
                   <ImageIcon className="w-5 h-5" />
                   사진에서 고르기
+                </Button>
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  onClick={picker.openSamples}
+                >
+                  <LayoutGrid className="w-5 h-5" />
+                  준비된 카드 고르기
                 </Button>
               </div>
             </div>
@@ -375,7 +393,7 @@ export function VerseCardView() {
         open={deleteConfirmOpen}
         onClose={() => setDeleteConfirmOpen(false)}
         title="말씀카드를 지울까요?"
-        subtitle="지운 뒤에도 QR이나 사진으로 다시 담을 수 있습니다."
+        subtitle="지운 뒤에도 언제든 다시 담을 수 있습니다."
       >
         <div className="grid grid-cols-2 gap-2">
           <Button

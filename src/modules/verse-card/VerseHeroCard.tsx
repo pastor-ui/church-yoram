@@ -85,6 +85,16 @@ export function VerseHeroCard({ title }: VerseHeroCardProps) {
           >
             사진에서 고르기
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              picker.openSamples();
+            }}
+            className="min-h-13 px-4 rounded-2xl bg-white text-base font-bold active:scale-[0.97] transition-transform"
+          >
+            준비된 카드 고르기
+          </button>
         </div>
         {error && (
           <p

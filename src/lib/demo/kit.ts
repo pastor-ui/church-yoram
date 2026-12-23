@@ -1,11 +1,14 @@
 /** 체험 모드에서 쓰는 것을 한데 모은 곳. 앱에서는 이 파일 대신 "@/lib/demo"의 demo를 씁니다. */
 
 import type { YoramAuthSession } from "@/lib/yoram-auth";
+import {
+  loadSampleCard,
+  SAMPLE_CARDS,
+} from "@/modules/verse-card/sample-cards";
 import { demoSession } from "./client";
-import { DEMO_VERSE_CARDS } from "./content";
 
 export { demoClient as client } from "./client";
-export { demoVideos as videosFor, DEMO_VERSE_CARDS as verseCards } from "./content";
+export { demoVideos as videosFor } from "./content";
 export {
   DEMO_LEADER_ACCOUNTS as leaderAccounts,
   DEMO_SIGN_IN as signIn,
@@ -39,15 +42,7 @@ export function firstSession(): YoramAuthSession | null {
 
 /** 처음 연 휴대폰이면 홈에 담아 둘 말씀카드 사진 */
 export async function firstVerseCard(): Promise<Blob | null> {
-  return isFirstTime(CARD_KEY)
-    ? loadVerseCardImage(DEMO_VERSE_CARDS[0].url)
-    : null;
-}
-
-export async function loadVerseCardImage(url: string): Promise<Blob> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("체험용 말씀카드를 불러오지 못했습니다.");
-  return res.blob();
+  return isFirstTime(CARD_KEY) ? loadSampleCard(SAMPLE_CARDS[0]) : null;
 }
 
 /** 이 휴대폰에 남은 체험 기록을 모두 지웁니다. */

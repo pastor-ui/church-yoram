@@ -6,6 +6,11 @@ import { ChevronRight, Loader2, RotateCcw } from "lucide-react";
 import { BottomSheet, Button } from "@/design-system";
 import { demo } from "@/lib/demo";
 import { saveVerseCard } from "@/lib/verse-idb";
+import {
+  loadSampleCard,
+  SAMPLE_CARDS,
+  sampleThumbnail,
+} from "@/modules/verse-card/sample-cards";
 
 /** 체험용 요람 맨 위에 붙는 띠와 안내 창 */
 export function DemoBar() {
@@ -67,29 +72,29 @@ export function DemoBar() {
             <p className="text-sm text-sub">
               담은 카드의 색을 따라 요람 전체의 색이 바뀝니다.
             </p>
-            <div className="mt-2.5 grid grid-cols-3 items-start gap-2.5">
-              {kit.verseCards.map((card) => (
+            <div className="mt-2.5 grid grid-cols-4 items-start gap-2">
+              {SAMPLE_CARDS.map((card) => (
                 <button
-                  key={card.url}
+                  key={card.id}
                   type="button"
                   disabled={busy}
                   onClick={() =>
                     void runThenGoHome(async () =>
                       saveVerseCard({
-                        imageBlob: await kit.loadVerseCardImage(card.url),
-                        source: "gallery",
+                        imageBlob: await loadSampleCard(card),
+                        source: "sample",
                       })
                     )
                   }
-                  className="text-center text-sm font-semibold active:scale-[0.97] transition-transform disabled:opacity-50"
+                  className="text-center text-xs font-semibold active:scale-[0.97] transition-transform disabled:opacity-50"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={card.url}
+                    src={sampleThumbnail(card)}
                     alt=""
-                    className="w-full aspect-[3/4] rounded-[14px] object-cover object-[50%_22%]"
+                    className="w-full aspect-[3/4] rounded-[14px] object-cover object-[50%_36%]"
                   />
-                  <span className="mt-1 block">{card.label}</span>
+                  <span className="mt-1 block">{card.reference}</span>
                 </button>
               ))}
             </div>

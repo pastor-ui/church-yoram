@@ -12,6 +12,7 @@ import {
   demoSunday,
 } from "./content";
 import { drawFace } from "./faces";
+import { drawDemoSeal } from "./seal";
 import {
   DEMO_GROUPS,
   DEMO_LEADER_ACCOUNTS,
@@ -308,6 +309,13 @@ const RPC: Record<string, (args: Row) => unknown> = {
     }
     return { ok: true, total_checked: readChapters(args.p_year).length };
   },
+
+  yoram_get_certificate: () => ({
+    ok: true,
+    pastor_name: DEMO_PEOPLE.find((p) => p.position === "목사")?.name,
+    pastor_title: "담임목사",
+    seal: drawDemoSeal(),
+  }),
 
   yoram_submit_prayer: (args) => {
     const member = demoMember();

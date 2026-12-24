@@ -180,6 +180,16 @@ export interface YoramToggleBibleResponse {
   message?: string;
 }
 
+/** 완독 인증서에 넣을 내용. 그 범위를 다 읽은 교인에게만 옵니다 */
+export interface YoramCertificateResponse {
+  ok: boolean;
+  message?: string;
+  pastor_name?: string;
+  pastor_title?: string;
+  /** 교회 직인 그림 (휴대폰 인증서에 넣도록 켠 교회만) */
+  seal?: string | null;
+}
+
 export interface YoramSubmitPrayerResponse {
   ok: boolean;
   id?: string;

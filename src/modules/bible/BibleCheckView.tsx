@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 import { AppShell, BottomSheet, Button, Card, Toast } from "@/design-system";
 import {
@@ -16,7 +17,6 @@ import {
   type BibleTestament,
 } from "./bible-books";
 import { BookChecklist } from "./BookChecklist";
-import { CertificateSheet } from "./CertificateSheet";
 import { GoalOptions } from "./GoalOptions";
 import { ReadingActions } from "./ReadingActions";
 import { ReadingCalendar } from "./ReadingCalendar";
@@ -31,6 +31,12 @@ import {
 } from "./reading-plan";
 import { useBibleProgress } from "./use-bible-progress";
 import { useReadingGoal } from "./use-reading-goal";
+
+// 인증서 글꼴 목록이 길어서, 인증서 창을 열 때 따로 받습니다
+const CertificateSheet = dynamic(
+  () => import("./CertificateSheet").then((m) => m.CertificateSheet),
+  { ssr: false }
+);
 
 const PAGE_TITLE = "성경체크";
 const WEEKDAYS = "일월화수목금토";
@@ -126,7 +132,7 @@ function BibleCheckContent({
   goal: ReadingGoal;
   onGoalChange: (goal: ReadingGoal) => void;
 }) {
-  const { member, isAuthenticated } = useYoramAuth();
+  const { member, token, isAuthenticated } = useYoramAuth();
   const [toast, setToast] = useState("");
   const { checkedKeys, loaded, toggleChapters } = useBibleProgress(
     planYear,
@@ -161,6 +167,8 @@ function BibleCheckContent({
     }),
     [checkedKeys]
   );
+
+  const hasFinished = TESTAMENTS.some(({ key, total }) => counts[key] >= total);
 
   const isRead = useCallback(
     (day: ReadingPlanDay) =>
@@ -359,9 +367,9 @@ function BibleCheckContent({
           onClick={() => setCertOpen(true)}
           className="w-full min-h-15 rounded-[18px] bg-deep text-white pl-[18px] pr-3.5 py-2 flex items-center gap-2.5 text-left active:scale-[0.97] transition-transform"
         >
-          <span className="flex-1 text-base font-bold">완주 인증서</span>
+          <span className="flex-1 text-base font-bold">완독 인증서</span>
           <span className="text-sm text-white/85">
-            다 읽으면 받을 수 있어요
+            {hasFinished ? "받으실 수 있어요" : "다 읽으면 받을 수 있어요"}
           </span>
           <ChevronRight className="w-5 h-5 shrink-0" />
         </button>
@@ -390,15 +398,17 @@ function BibleCheckContent({
         />
       </BottomSheet>
 
-      <CertificateSheet
-        open={certOpen}
-        onClose={() => setCertOpen(false)}
-        churchName={churchName}
-        member={member}
-        planYear={planYear}
-        otCount={counts.OT}
-        ntCount={counts.NT}
-      />
+      {certOpen && (
+        <CertificateSheet
+          onClose={() => setCertOpen(false)}
+          churchName={churchName}
+          member={member}
+          token={token}
+          planYear={planYear}
+          otCount={counts.OT}
+          ntCount={counts.NT}
+        />
+      )}
     </AppShell>
   );
 }

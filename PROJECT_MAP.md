@@ -65,7 +65,7 @@ church-yoram/
    │     ├─ index.ts                # 켜졌을 때만 kit를 불러오는 demo (꺼지면 null)
    │     ├─ kit.ts                  # 처음 연 휴대폰 준비 · 되돌리기
    │     ├─ client.ts               # Supabase와 같은 모양으로 답하는 휴대폰 안의 자료 창구
-   │     └─ people.ts · faces.ts · content.ts  # 지어낸 교인 · 얼굴 그림 · 설정과 주보
+   │     └─ people.ts · faces.ts · seal.ts · content.ts  # 지어낸 교인 · 얼굴 그림 · 직인 · 설정과 주보
    │
    └─ modules/                      # 기능·역할별 독립 모듈 (레고 블록 구조)
       ├─ auth/                      # 교인 간편 인증 컨텍스트 · 인증 카드/시트 · 내 정보 수정요청 시트
@@ -89,6 +89,8 @@ church-yoram/
       │  ├─ use-reading-goal.ts     # 올해 읽을 범위 (폰에 기억)
       │  ├─ use-bible-progress.ts   # 읽은 장 기록 (홈과 성경체크가 함께 사용)
       │  ├─ TodayReadingCard.tsx    # 홈의 오늘 말씀 카드
+      │  ├─ certificate-generator.ts # 완독 인증서 그리기 (교적 앱과 같은 파일 · 바탕 그림은 public/certificates/)
+      │  ├─ certificate-signature.ts # 인증서에 넣을 담임목사 이름과 직인 받기
       │  └─ BibleCheckView.tsx      # ReadingRoad(길) · ReadingCalendar(달력) · BookChecklist(책별) · CertificateSheet(인증서)
       ├─ demo/                      # 체험용 요람 맨 위 띠와 안내 창 (DemoBar)
       ├─ prayer/                    # 실시간 기도요청 (담임목사님께만 / 목사님과 리더)

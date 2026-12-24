@@ -20,7 +20,7 @@ const COLLAPSED_COUNT = 6;
 
 const WEEKDAYS = "일월화수목금토";
 
-/** 이번 달 생일 띠: 오늘 생일인 분을 크게, 다가올 생일을 먼저, 지난 생일은 뒤에 보여 줍니다. */
+/** 이번 달 생일 띠: 오늘 생일인 분을 크게, 나머지는 빠른 날짜부터 차례로 보여 줍니다. */
 export function BirthdaysBand({
   title,
   groupLabel = "목장",
@@ -89,13 +89,18 @@ export function BirthdaysBand({
 
   const today = now.getDate();
   const todayRows = birthdays.filter((row) => row.birth_day === today);
-  const otherRows = [
-    ...birthdays.filter((row) => row.birth_day > today),
-    ...birthdays.filter((row) => row.birth_day < today).reverse(),
-  ];
+  const otherRows = birthdays.filter((row) => row.birth_day !== today);
   const canCollapse = otherRows.length > COLLAPSED_COUNT;
+  // 접어 둘 때도 날짜 순서는 그대로 두고, 다가올 생일이 가려지지 않는 자리부터 보여 줍니다.
+  const pastCount = otherRows.filter((row) => row.birth_day < today).length;
+  const collapsedStart = Math.min(
+    pastCount,
+    Math.max(otherRows.length - COLLAPSED_COUNT, 0)
+  );
   const visibleRows =
-    canCollapse && !expanded ? otherRows.slice(0, COLLAPSED_COUNT) : otherRows;
+    canCollapse && !expanded
+      ? otherRows.slice(collapsedStart, collapsedStart + COLLAPSED_COUNT)
+      : otherRows;
   const withPhoto = new Set(
     directoryRows.filter((m) => m.has_photo).map((m) => m.id)
   );
@@ -169,7 +174,7 @@ export function BirthdaysBand({
               ))}
 
               {visibleRows.length > 0 && (
-                <div className="flex flex-wrap justify-center gap-2">
+                <div className="flex flex-wrap gap-2">
                   {visibleRows.map((row) => {
                     const isPast = row.birth_day < today;
                     const weekday =

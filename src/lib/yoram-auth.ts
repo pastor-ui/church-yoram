@@ -84,14 +84,39 @@ export function clearStoredSession() {
   }
 }
 
-export async function verifyMemberAccount(params: {
+/**
+ * 처음 인증할 때 교회 암호를 묻는 교회인지 확인합니다.
+ * 읽지 못했거나 확장팩이 예전 버전이면 false이고, 그때는 인증을 눌렀을 때 서버의 답을 보고 암호 칸을 보여 줍니다.
+ */
+export async function fetchPasswordRequired(): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return false;
+  // 예전 확장팩에는 없는 칸이라 이름으로 고르면 오류가 나므로 모두 읽습니다
+  const { data } = await supabase
+    .from("yoram_public_settings")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+  return data?.church_password_required === true;
+}
+
+export interface MemberSignInParams {
   name: string;
   phone: string;
   birth6: string;
-}): Promise<
-  | { ok: true; session: YoramAuthSession }
-  | { ok: false; message: string }
-> {
+  /** 교회 암호 칸이 보일 때만 보냅니다 */
+  password?: string;
+}
+
+export type MemberSignInFailure = {
+  ok: false;
+  message: string;
+  passwordRequired?: boolean;
+};
+
+export async function verifyMemberAccount(
+  params: MemberSignInParams
+): Promise<{ ok: true; session: YoramAuthSession } | MemberSignInFailure> {
   const supabase = getSupabaseClient();
   if (!supabase) {
     return {
@@ -119,11 +144,14 @@ export async function verifyMemberAccount(params: {
   }
 
   try {
-    const { data, error } = await supabase.rpc("yoram_verify_member", {
-      p_name: name,
-      p_phone: phone,
-      p_birth6: birth6,
-    });
+    const identity = { p_name: name, p_phone: phone, p_birth6: birth6 };
+    const { data, error } =
+      params.password === undefined
+        ? await supabase.rpc("yoram_verify_member", identity)
+        : await supabase.rpc("yoram_verify_member_with_password", {
+            ...identity,
+            p_password: params.password,
+          });
 
     if (error) {
       return {
@@ -135,6 +163,13 @@ export async function verifyMemberAccount(params: {
 
     const res = data as YoramVerifyMemberResponse | null;
     if (!res?.ok || !res.token || !res.member) {
+      if (res?.password_required && params.password === undefined) {
+        return {
+          ok: false,
+          passwordRequired: true,
+          message: "교회 암호도 적어 주세요.",
+        };
+      }
       return {
         ok: false,
         message:

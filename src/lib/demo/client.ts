@@ -185,7 +185,9 @@ function leaderRosterRow(p: DemoPerson) {
 }
 
 const TABLES: Record<string, () => Row[]> = {
-  yoram_public_settings: () => [{ ...demoSettings() }],
+  yoram_public_settings: () => [
+    { ...demoSettings(), church_password_required: true },
+  ],
   yoram_cards: () => DEFAULT_YORAM_CARDS.map((card) => ({ ...card })),
   yoram_bulletins: () => demoBulletins().map((b) => ({ ...b })),
   profiles: () => [
@@ -250,17 +252,20 @@ export function demoSession() {
 const digitsOf = (value: unknown) => String(value ?? "").replace(/\D/g, "");
 
 const RPC: Record<string, (args: Row) => unknown> = {
-  yoram_verify_member: (args) => {
+  yoram_verify_member: () => ({ ok: false, password_required: true }),
+
+  yoram_verify_member_with_password: (args) => {
     const matches =
       args.p_name === DEMO_SIGN_IN.name &&
       digitsOf(args.p_phone) === digitsOf(DEMO_SIGN_IN.phone) &&
-      args.p_birth6 === DEMO_SIGN_IN.birth6;
+      args.p_birth6 === DEMO_SIGN_IN.birth6 &&
+      String(args.p_password).replace(/\s/g, "") === DEMO_SIGN_IN.password;
     return matches
       ? { ok: true, ...demoSession() }
       : {
           ok: false,
           message:
-            "체험용에서는 처음에 채워져 있던 이름과 번호로만 들어갈 수 있습니다.",
+            "체험용에서는 처음에 채워져 있던 내용으로만 들어갈 수 있습니다.",
         };
   },
 

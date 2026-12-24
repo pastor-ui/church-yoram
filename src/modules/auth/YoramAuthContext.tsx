@@ -15,6 +15,8 @@ import {
   validateMemberSession,
   verifyMemberAccount,
   writeStoredSession,
+  type MemberSignInFailure,
+  type MemberSignInParams,
   type YoramAuthSession,
 } from "@/lib/yoram-auth";
 import { clearDirectoryCache } from "@/modules/directory/directory-cache";
@@ -31,11 +33,7 @@ interface YoramAuthContextValue {
   authSheetOpen: boolean;
   openAuthSheet: () => void;
   closeAuthSheet: () => void;
-  login: (params: {
-    name: string;
-    phone: string;
-    birth6: string;
-  }) => Promise<{ ok: true } | { ok: false; message: string }>;
+  login: (params: MemberSignInParams) => Promise<{ ok: true } | MemberSignInFailure>;
   logout: () => void;
 }
 
@@ -114,11 +112,9 @@ export function YoramAuthProvider({
   }, []);
 
   const login = useCallback(
-    async (params: { name: string; phone: string; birth6: string }) => {
+    async (params: MemberSignInParams) => {
       const result = await verifyMemberAccount(params);
-      if (!result.ok) {
-        return { ok: false as const, message: result.message };
-      }
+      if (!result.ok) return result;
       setSession(result.session);
       setAuthSheetOpen(false);
       return { ok: true as const };

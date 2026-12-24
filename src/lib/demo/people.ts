@@ -8,6 +8,7 @@ export const DEMO_SIGN_IN = {
   name: "이한나",
   phone: "010-0000-0002",
   birth6: "680415",
+  password: "은혜의강가",
 };
 
 /** 리더 화면에 들어가 볼 계정 */

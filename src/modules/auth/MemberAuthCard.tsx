@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import {
   BottomSheet,
@@ -8,7 +8,11 @@ import {
   Card,
 } from "@/design-system";
 import { demo } from "@/lib/demo";
-import { formatPhoneAuto, normalizeBirth6 } from "@/lib/yoram-auth";
+import {
+  fetchPasswordRequired,
+  formatPhoneAuto,
+  normalizeBirth6,
+} from "@/lib/yoram-auth";
 import { useYoramAuth } from "./YoramAuthContext";
 
 interface MemberAuthFormProps {
@@ -22,8 +26,21 @@ export function MemberAuthForm({
   const [name, setName] = useState(demo?.signIn.name ?? "");
   const [phone, setPhone] = useState(demo?.signIn.phone ?? "");
   const [birth6, setBirth6] = useState(demo?.signIn.birth6 ?? "");
+  /** 교회에서 암호를 정해 두었을 때만 칸을 보여 줍니다 */
+  const [passwordRequired, setPasswordRequired] = useState(false);
+  const [password, setPassword] = useState(demo?.signIn.password ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void fetchPasswordRequired().then((required) => {
+      if (active && required) setPasswordRequired(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,8 +49,14 @@ export function MemberAuthForm({
     setSubmitting(true);
 
     try {
-      const res = await login({ name, phone, birth6 });
+      const res = await login({
+        name,
+        phone,
+        birth6,
+        password: passwordRequired ? password : undefined,
+      });
       if (!res.ok) {
+        if (res.passwordRequired) setPasswordRequired(true);
         setError(res.message);
         return;
       }
@@ -110,6 +133,37 @@ export function MemberAuthForm({
           className="w-full min-h-11 rounded-xl border border-line bg-white px-3.5 py-2 text-sm text-deep placeholder:text-sub/70 tracking-widest tabular-nums focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
         />
       </div>
+
+      {passwordRequired && (
+        <div className="space-y-1">
+          <label
+            htmlFor="yoram-auth-password"
+            className="block text-sm font-bold text-deep"
+          >
+            교회 암호
+          </label>
+          <input
+            id="yoram-auth-password"
+            type="text"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="교회에서 알려 드린 암호"
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            required
+            aria-describedby="yoram-auth-password-hint"
+            className="w-full min-h-11 rounded-xl border border-line bg-white px-3.5 py-2 text-sm text-deep placeholder:text-sub/70 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
+          />
+          <p
+            id="yoram-auth-password-hint"
+            className="text-sm text-sub leading-snug break-keep"
+          >
+            처음 한 번만 적으시면 됩니다.
+          </p>
+        </div>
+      )}
 
       {error && (
         <div className="rounded-xl bg-danger-soft border border-danger-line/40 px-3.5 py-2.5 flex items-start gap-2 text-sm text-danger leading-relaxed">

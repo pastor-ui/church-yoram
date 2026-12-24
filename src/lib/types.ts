@@ -127,6 +127,8 @@ export interface YoramVerifyMemberResponse {
   token?: string;
   member?: YoramSessionMember;
   message?: string;
+  /** 교회 암호가 비어 있거나 틀렸을 때 true */
+  password_required?: boolean;
 }
 
 export interface YoramValidateSessionResponse {

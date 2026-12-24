@@ -57,7 +57,12 @@ function compareTitles(
     const index = POSITION_ORDER.findIndex((name) => title.endsWith(name));
     return index === -1 ? POSITION_ORDER.length : index;
   };
-  return rank(a) - rank(b) || a.localeCompare(b, "ko");
+  // 같은 직분이면 은퇴한 분들의 묶음을 바로 뒤에 둡니다 (장로 → 은퇴장로)
+  const retired = (title: string) =>
+    category === "position" && title.startsWith("은퇴") ? 1 : 0;
+  return (
+    rank(a) - rank(b) || retired(a) - retired(b) || a.localeCompare(b, "ko")
+  );
 }
 
 /** 나누어 보는 기준에 따른 묶음 이름. 사역팀은 여러 곳에 속할 수 있습니다. */

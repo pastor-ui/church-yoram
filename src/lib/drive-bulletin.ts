@@ -2,6 +2,10 @@
  * 구글 드라이브 주보 폴더 조회 공용 서버 유틸리티
  * - Google Drive API v3는 API 키(비로그인) 기반 files.get 요청에서 parents 필드를 생략하므로,
  *   파일 소속 검증도 반드시 files.list ('folderId' in parents) 기준으로 수행해야 합니다.
+ * - 연결한 폴더 안에 "2026년 주보", "2027년 주보"처럼 연도로 시작하는 폴더가 있으면
+ *   가장 최근 두 해의 폴더에서 주보를 읽습니다(해가 바뀌어도 다시 연결할 필요 없음).
+ *   지난 주보만 연도 폴더로 치워 두고 새 주보는 바로 올리는 교회도 있으므로,
+ *   연결한 폴더와 연도 폴더 가운데 더 최근 주보가 있는 쪽을 씁니다.
  */
 
 export interface DriveBulletinFile {
@@ -20,20 +24,84 @@ export interface DriveListResult {
   files: DriveBulletinFile[];
 }
 
+const BULLETIN_FILE_QUERY =
+  "(mimeType = 'application/pdf' or mimeType contains 'image/')";
+const FOLDER_QUERY = "mimeType = 'application/vnd.google-apps.folder'";
+const RECENT_YEAR_FOLDERS = 2;
+
+function inParents(folderId: string): string {
+  return `'${folderId.replace(/'/g, "\\'")}' in parents`;
+}
+
+/** "2027년 주보"처럼 연도로 시작하는 폴더만 골라 최근 연도부터 돌려줍니다. */
+export function pickRecentYearFolders(
+  folders: Pick<DriveBulletinFile, "id" | "name">[]
+): string[] {
+  return folders
+    .map((f) => ({ id: f.id, year: Number(f.name.match(/^\s*(20\d{2})(?!\d)/)?.[1]) }))
+    .filter((f) => f.year > 0)
+    .sort((a, b) => b.year - a.year)
+    .slice(0, RECENT_YEAR_FOLDERS)
+    .map((f) => f.id);
+}
+
 export async function listDriveFolderBulletins(
   folderId: string,
   apiKey: string,
   keepWeeks: number
 ): Promise<DriveListResult> {
-  try {
-    const escapedFolderId = folderId.replace(/'/g, "\\'");
-    const q = `'${escapedFolderId}' in parents and trashed = false and (mimeType = 'application/pdf' or mimeType contains 'image/')`;
+  const pageSize = Math.min(100, Math.max(keepWeeks * 6, 30));
+  const [direct, folders] = await Promise.all([
+    listDriveFiles(
+      `${inParents(folderId)} and trashed = false and ${BULLETIN_FILE_QUERY}`,
+      apiKey,
+      pageSize
+    ),
+    listDriveFiles(
+      `${inParents(folderId)} and trashed = false and ${FOLDER_QUERY}`,
+      apiKey,
+      100
+    ),
+  ]);
 
-    const fetchPageSize = Math.min(100, Math.max(keepWeeks * 6, 30));
+  if (!direct.ok) return direct;
+  if (!folders.ok) return folders;
+
+  const yearFolderIds = pickRecentYearFolders(folders.files);
+  if (yearFolderIds.length === 0) return direct;
+
+  const byYear = await listDriveFiles(
+    `(${yearFolderIds.map(inParents).join(" or ")}) and trashed = false and ${BULLETIN_FILE_QUERY}`,
+    apiKey,
+    pageSize
+  );
+  if (!byYear.ok) return byYear;
+  return hasNewerBulletin(direct.files, byYear.files) ? direct : byYear;
+}
+
+/** a 쪽의 주보가 더 최근인지. PDF가 하나라도 있으면 PDF끼리만 견줍니다(함께 둔 사진에 밀리지 않도록). */
+export function hasNewerBulletin(
+  a: DriveBulletinFile[],
+  b: DriveBulletinFile[]
+): boolean {
+  const pdfOnly = [...a, ...b].some((f) => f.mimeType === "application/pdf");
+  const newest = (files: DriveBulletinFile[]) =>
+    files
+      .filter((f) => !pdfOnly || f.mimeType === "application/pdf")
+      .reduce((max, f) => (f.modifiedTime > max ? f.modifiedTime : max), "");
+  return newest(a) > newest(b);
+}
+
+async function listDriveFiles(
+  q: string,
+  apiKey: string,
+  pageSize: number
+): Promise<DriveListResult> {
+  try {
     const params = new URLSearchParams({
       q,
       orderBy: "modifiedTime desc",
-      pageSize: String(fetchPageSize),
+      pageSize: String(pageSize),
       fields: "files(id,name,mimeType,modifiedTime,size)",
       supportsAllDrives: "true",
       includeItemsFromAllDrives: "true",

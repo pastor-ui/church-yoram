@@ -70,12 +70,27 @@ export async function listDriveFolderBulletins(
   const yearFolderIds = pickRecentYearFolders(folders.files);
   if (yearFolderIds.length === 0) return direct;
 
-  const byYear = await listDriveFiles(
-    `(${yearFolderIds.map(inParents).join(" or ")}) and trashed = false and ${BULLETIN_FILE_QUERY}`,
-    apiKey,
-    pageSize
+  // API 키(비로그인) 조회는 한 요청에 폴더를 둘 이상 묶으면 403으로 거절되므로 폴더마다 따로 읽습니다.
+  const perYear = await Promise.all(
+    yearFolderIds.map((id) =>
+      listDriveFiles(
+        `${inParents(id)} and trashed = false and ${BULLETIN_FILE_QUERY}`,
+        apiKey,
+        pageSize
+      )
+    )
   );
-  if (!byYear.ok) return byYear;
+  const readable = perYear.filter((r) => r.ok);
+  if (readable.length === 0) return perYear[0];
+
+  const byYear: DriveListResult = {
+    ok: true,
+    status: 200,
+    files: readable
+      .flatMap((r) => r.files)
+      .sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime))
+      .slice(0, pageSize),
+  };
   return hasNewerBulletin(direct.files, byYear.files) ? direct : byYear;
 }
 
